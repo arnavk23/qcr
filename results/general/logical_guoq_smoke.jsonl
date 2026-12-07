@@ -1,0 +1,2 @@
+{"name": "tof_3", "tool": "guoq_rules", "n": 5, "input_total": 45, "input_cx": 18, "total": 40, "cx": 16, "seconds": 30.264835599002254, "native": true, "check": {"method": "statevector", "err": 4.9546735613153e-16, "ok": true}}
+{"name": "tof_3", "tool": "guoq", "n": 5, "input_total": 45, "input_cx": 18, "total": 40, "cx": 16, "seconds": 36.18456300099933, "native": true, "check": {"method": "statevector", "err": 4.9546735613153e-16, "ok": true}}

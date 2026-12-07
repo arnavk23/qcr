@@ -110,3 +110,35 @@ update tests/docs/release notes/README, commit.
   BQSKit L3 1302/5250/0.9777. BQSKit L3 beats us on 2q (Heron 41/60 vs ours-L1) and on ion everything; we keep
   Heron total gates (x0.70) and exactness. BQSKit errors up to 1.4e-4 (nam/pf2_10 ion: drops the ~1e-7 rotations
   like Qiskit L3; hhl_n7, cont_4q ~1e-4); pf2_10 Heron unverified (>16 active qubits). Paper claims need revising.
+
+## Paused 2026-11-28 -- referee items 2-4 (GUOQ, run-time scaling, exact 4-qubit optima)
+Done (uncommitted):
+- Item 3, run-time scaling: `experiments/make_scaling_assets.py` -> `figs/fig_scaling.{pdf,png}` + `scaling_numbers.tex`
+  (recorded runs only, pf circuits excluded). New "Scaling" paragraph + Fig. fig:scaling in Sec. large circuits.
+  DB build ~linear in size (exp 1.02); optimiser time ~ L^1.47 (Heron), L^1.35 (ion) up to 23,272 gates;
+  gates removed vs L1 input 34%->31% (Heron), 44%->41% (ion), 60-circuit -> large suite.
+- Item 2, GUOQ: cited (refs.bib `guoq`, intro list, related-work paragraph). Paper builds (31 pp).
+  GUOQ cloned to ~/tools/src/guoq (commit 8c4c3a5); local pom.xml patch: Lombok 1.18.30 -> 1.18.42 plus
+  annotationProcessorPaths (needed on JDK 25). Jar built: ~/tools/src/guoq/target/GUOQ-1.0-jar-with-dependencies.jar.
+  `experiments/gen_logical.py` has tools `guoq` (rules + BQSKit resynthesis, eps 1e-8, starts resynth.py server on
+  :8080 itself) and `guoq_rules` (-resynth NONE, exact), `--guoq-sec`, -Xmx2g.
+  Smoke test tof_3, 30 s (`results/general/logical_guoq_smoke.jsonl`): both 45 -> 40 gates, 18 -> 16 CX, verified
+  (same as VOQC/QUESO; voqc_ours 35).
+- Item 4, exact 4-qubit optima: `experiments/ext_four_exact.py` (meet in the middle, R1+R2+1 layers, hashed lookups
+  confirmed on full codes, optimal word rebuilt and checked by tableau + unitary). Validated on all 40 three-qubit
+  circuits against the Cayley tables (`results/ext_four_exact_validate.log`: all agree).
+  `experiments/make_four_exact_assets.py` -> `four_exact_numbers.tex` (not yet \input in paper.tex).
+
+TODO when resuming:
+1. GUOQ full run (~1-2 h, 2 procs; NOT started):
+   `cd experiments && python3 gen_logical.py --tools guoq guoq_rules --guoq-sec 300 --procs 2 --tag v1`
+   then add GUOQ rows to the logical table (LogicalRows generator), mention it in Sec. logical, limitation (iii),
+   contribution list. Optionally the ion hardware suite (GUOQ supports rx/ry/rz/rxx).
+2. 4-qubit run: stopped after 2/100 ion circuits (resumable, `results/ext_four_exact.jsonl` skips finished ones):
+   ion seed 0 >= 14 (certified), ion seed 1 = 13 (exact, unitary checked). ~950 s per ion circuit with 2 workers
+   (~13 h for 100 ion, est. 5-6 h for 100 IBM-style; ~1.4 GB RAM per worker). Suggested: 20 circuits per alphabet
+   (~4-5 h): change `run(kinds, n_circ=100)` to 20, then
+   `cd experiments && python3 ext_four_exact.py run ion nisq --procs=2`
+   then `python3 make_four_exact_assets.py`, \input{four_exact_numbers.tex}, and write the result into
+   Sec. "Lower bounds for every method" + Table paperbench (optimum column for the 4q rows).
+3. Commit (nothing committed yet; on main -> branch first).

@@ -44,6 +44,7 @@
 \input{robust_numbers.tex}
 \input{hw_real_numbers.tex}
 \input{fig_numbers.tex}
+\input{scaling_numbers.tex}
 \newcommand{\cs}{0.95}% one scale for every circuit diagram, so gates print at the same size in every panel
 
 \raggedbottom
@@ -84,7 +85,7 @@ Compiling a circuit into a device's native gates leaves redundancy, and on noisy
 Rosenhahn, Osborne and Hirche~\cite{rosenhahn2025} showed that a strikingly simple, gate-set-agnostic idea already
 shortens circuits beyond Qiskit~\cite{qiskit2024}. A window of a few gates is replaced by a shorter equivalent word looked
 up in an enumerated database of small circuits. The idea belongs to the family of database-driven and peephole
-optimisers~\cite{prasad2006,golubitsky2012,nam2018,iten2022,bravyi2021templates,quartz,queso,quarl}, but needs no
+optimisers~\cite{prasad2006,golubitsky2012,nam2018,iten2022,bravyi2021templates,quartz,queso,quarl,guoq}, but needs no
 hand-written rules.
 
 This paper takes the approach from a proof of concept to an optimiser for real devices, and supplies the theory and the
@@ -117,6 +118,10 @@ enumerated equivalent pairs into rewrite rules~\cite{quartz,queso,quarl} are sta
 stores optimal words directly and needs no rule generation. We keep this simplicity and change what is stored (canonical
 orbit keys), where it is applied (convex windows on coupled qubits) and what is optimised (calibrated cost). Resynthesis
 compilers such as BQSKit~\cite{bqskit} re-synthesise blocks numerically~\cite{qsearch,leap}, exact only up to a tolerance.
+GUOQ~\cite{guoq}, the current state of the art among rewriting-based optimisers, interleaves QUESO's rewrite rules with
+numerical resynthesis in a randomised search and is exact only when resynthesis is switched off. Like QUESO it explores
+rewrites by search under a time budget, whereas we look up a stored optimal word for every window and so need no search
+over rule applications.
 
 \paragraph{Optimal synthesis and ground truth.} Clifford circuits are described by stabiliser
 tableaux~\cite{aaronson2004}, have a complete set of relations~\cite{selinger2015} and are known optimally up to six
@@ -642,6 +647,25 @@ as one block beyond its 12-wire limit. The current checker checks each patch sep
 \LargeCertRechecked\ re-run cases, and \LargeCertPending\ were not re-checked. Median run times (Table~\ref{tab:runtime}) are
 seconds per circuit on the 60-circuit suite and minutes, up to \LargeHeronMaxSec\,h, on the large suite in single-threaded
 Python, the main cost of the method at scale.
+
+\paragraph{Scaling.} Fig.~\ref{fig:scaling} puts the two costs next to the savings. A database is built once per device and
+equivalence notion. Its build time grows about linearly with its size (fitted exponent \ScDbSlope\ over all databases), so
+the cost of one more depth is set by how fast the classes grow: on Heron's line windows a depth adds $\times$\ScDbHeronSizeGrowth\
+classes and $\times$\ScDbHeronTimeGrowth\ time (\ScDbHeronPhaseSize\,M classes in \ScDbHeronPhaseMin\ minutes at depth
+\ScDbHeronPhaseDepth), and on the ion's three-qubit windows $\times$\ScDbIonSizeGrowth\ and $\times$\ScDbIonTimeGrowth\
+(\ScDbIonPhaseSize\,M classes in \ScDbIonPhaseMin\ minutes at depth \ScDbIonPhaseDepth). The optimiser time grows as a power
+of the input length with fitted exponents \ScOptHeronSlope\ (Heron, $R^2=\ScOptHeronRsq$) and \ScOptIonSlope\ (ion,
+$R^2=\ScOptIonRsq$) from a few gates to \ScLargeMaxGates. The fraction of gates removed changes little with size
+(\ScSavedHeronHw\ and \ScSavedHeronLarge\ of the level-1 input on Heron for the 60-circuit and large suites, \ScSavedIonHw\
+and \ScSavedIonLarge\ on ions).
+
+\begin{figure}[t]
+\centering\includegraphics[width=\textwidth]{figs/fig_scaling.pdf}
+\caption{Run-time scaling. (a) Database build time against the number of stored classes, one point per depth (cumulative,
+single-threaded). (b) Optimiser time per circuit against input length (Qiskit level~1 output), with power-law fits per device.
+(c) Fraction of the input gates removed. The 60-circuit suite ran one circuit at a time, the large suite several at a time on
+eight cores. Product-formula circuits are excluded as in Table~\ref{tab:hw}.}\label{fig:scaling}
+\end{figure}
 
 \subsection{Logical-level comparison}\label{sec:logical}
 
