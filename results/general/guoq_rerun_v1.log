@@ -1,0 +1,20 @@
+tools: ['guoq', 'guoq_rules'] skipped: []
+193 rows done, 18 to run
+{"name": "adder_8", "tool": "guoq", "total": 688, "cx": 310, "seconds": 300.21786017200066}
+{"name": "adder_8", "tool": "guoq_rules", "total": 684, "cx": 308, "seconds": 300.2191860940002}
+{"name": "csum_mux_9", "tool": "guoq_rules", "total": 364, "cx": 155, "seconds": 300.2041397120047}
+{"name": "csum_mux_9", "tool": "guoq", "total": 364, "cx": 155, "seconds": 300.2105559650008}
+{"name": "gf2^7_mult", "tool": "guoq", "total": 535, "cx": 280, "seconds": 300.1184894980033}
+{"name": "gf2^7_mult", "tool": "guoq_rules", "total": 555, "cx": 290, "seconds": 300.19074915700185}
+{"name": "gf2^8_mult", "tool": "guoq", "total": 722, "cx": 391, "seconds": 300.19121903499763}
+{"name": "gf2^8_mult", "tool": "guoq_rules", "total": 731, "cx": 391, "seconds": 300.1786670260044}
+{"name": "gf2^9_mult", "tool": "guoq", "total": 912, "cx": 485, "seconds": 300.1847482700032}
+{"name": "gf2^9_mult", "tool": "guoq_rules", "total": 926, "cx": 488, "seconds": 300.1665045930058}
+{"name": "gf2^10_mult", "tool": "guoq", "total": 1130, "cx": 604, "seconds": 300.1770541090009}
+{"name": "gf2^10_mult", "tool": "guoq_rules", "total": 1139, "cx": 604, "seconds": 300.17844369100203}
+{"name": "qcla_adder_10", "tool": "guoq", "total": 418, "cx": 185, "seconds": 300.1700145750001}
+{"name": "qcla_adder_10", "tool": "guoq_rules", "total": 420, "cx": 187, "seconds": 300.18220433699753}
+{"name": "qcla_com_7", "tool": "guoq", "total": 325, "cx": 137, "seconds": 300.1727157419955}
+{"name": "qcla_com_7", "tool": "guoq_rules", "total": 315, "cx": 133, "seconds": 300.2245912750004}
+{"name": "qcla_mod_7", "tool": "guoq", "total": 712, "cx": 320, "seconds": 300.1775804229983}
+{"name": "qcla_mod_7", "tool": "guoq_rules", "total": 704, "cx": 317, "seconds": 300.1567922480026}

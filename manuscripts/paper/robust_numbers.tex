@@ -18,8 +18,10 @@ input & 10{,}481 & -- & 4{,}612 & -- & --\\
 \midrule
 Qiskit level 3 & 10{,}391 & -0.9\% & 4{,}511 & -2.2\% & 0\\
 TKET (FullPeepholeOptimise) & 11{,}762 & 12.2\% & 4{,}489 & -2.7\% & 0\\
-QUESO (5 min per circuit) & 9{,}765 & -6.8\% & 4{,}465 & -3.2\% & 4\\
-VOQC & 8{,}417 & -19.7\% & 4{,}314 & -6.5\% & 23\\
+QUESO (5 min per circuit) & 9{,}765 & -6.8\% & 4{,}465 & -3.2\% & 3\\
+VOQC & 8{,}417 & -19.7\% & 4{,}314 & -6.5\% & 13\\
+GUOQ (5 min per circuit) & 8{,}467 & -19.2\% & 4{,}080 & -11.5\% & 13\\
+GUOQ, rules only (exact) & 8{,}501 & -18.9\% & 4{,}083 & -11.5\% & 11\\
 ours (exact up to phase, gate count) & 9{,}480 & -9.6\% & 4{,}426 & -4.0\% & 2\\
 \midrule
 VOQC, then ours & 7{,}833 & -25.3\% & 4{,}007 & -13.1\% & --\\
@@ -89,6 +91,12 @@ VOQC, then ours & 7{,}833 & -25.3\% & 4{,}007 & -13.1\% & --\\
 \newcommand{\LogicalVoqcTotal}{8{,}417}
 \newcommand{\LogicalVoqcSaved}{19.7\%}
 \newcommand{\LogicalVoqcCxSaved}{6.5\%}
+\newcommand{\LogicalGuoqTotal}{8{,}467}
+\newcommand{\LogicalGuoqSaved}{19.2\%}
+\newcommand{\LogicalGuoqCxSaved}{11.5\%}
+\newcommand{\LogicalGuoqRulesTotal}{8{,}501}
+\newcommand{\LogicalGuoqRulesSaved}{18.9\%}
+\newcommand{\LogicalGuoqRulesCxSaved}{11.5\%}
 \newcommand{\LogicalOursTotal}{9{,}480}
 \newcommand{\LogicalOursSaved}{9.6\%}
 \newcommand{\LogicalOursCxSaved}{4.0\%}
@@ -96,10 +104,13 @@ VOQC, then ours & 7{,}833 & -25.3\% & 4{,}007 & -13.1\% & --\\
 \newcommand{\LogicalVoqcOursSaved}{25.3\%}
 \newcommand{\LogicalVoqcOursCxSaved}{13.1\%}
 \newcommand{\LogicalCircuits}{26}
-\newcommand{\LogicalOutputs}{159}
+\newcommand{\LogicalOutputs}{211}
 \newcommand{\LogicalFailed}{0}
 \newcommand{\LogicalVoqcOursBeatsVoqc}{21}
 \newcommand{\LogicalOursBeatsVoqc}{3}
+\newcommand{\LogicalVoqcOursBeatsGuoq}{21}
+\newcommand{\LogicalGuoqBeatsVoqcOurs}{4}
+\newcommand{\LogicalGuoqBeatsOurs}{23}
 \newcommand{\LogicalOursBeatsQueso}{13}
 \newcommand{\LogicalModFiveOurs}{35}
 \newcommand{\LogicalModFiveVoqc}{56}

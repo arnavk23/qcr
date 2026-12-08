@@ -70,8 +70,8 @@ truth the optimiser reaches the proven optimum on \TThreeAtOpt/20 and \TFourAtOp
 where the earlier database method is $4.5\times$ and $3.0\times$ above it, and on \CTPlantGenAtOpt/\CTPlantN\ planted
 Clifford+T circuits. On \HwCompared\ algorithm circuits compiled by Qiskit for IBM Heron it removes 13\% of the gates
 without adding a two-qubit gate, after BQSKit it removes a further \HeronStackAllSaved, on circuits of up to
-\LargeHeronMaxQubits\ qubits it removes \LargeHeronFromLThreeAllSaved, and run after VOQC it gives the best of six tools
-at the logical level. Every reported output is verified.}
+\LargeHeronMaxQubits\ qubits it removes \LargeHeronFromLThreeAllSaved, and at the logical level, run after VOQC, it gives
+the lowest total gate count of all tools compared, GUOQ included. Every reported output is verified.}
 
 \keywords{quantum circuit optimization, peephole optimization, Clifford group, Clifford+T, Cayley graph, exact
 synthesis, qubit mapping, noise-aware compilation}
@@ -103,7 +103,8 @@ uses no structure of the gate set, and \emph{exact ground truth}, which does and
   and exact two-qubit Clifford+T distances with planted benchmarks (Section~\ref{sec:exact}).
 \item \emph{Evaluation} on the benchmarks of~\cite{rosenhahn2025} against proven optima, on \HwCompared\ algorithm circuits
   for IBM Heron and trapped ions, on circuits of up to \LargeHeronMaxQubits\ qubits, at the logical level and on an IBM
-  device, against Qiskit, TKET~\cite{tket2021}, BQSKit~\cite{bqskit}, VOQC~\cite{voqc} and QUESO~\cite{queso}
+  device, against Qiskit, TKET~\cite{tket2021}, BQSKit~\cite{bqskit}, VOQC~\cite{voqc}, QUESO~\cite{queso} and
+  GUOQ~\cite{guoq}
   (Section~\ref{sec:exp}).
 \end{enumerate}
 The implementation, \qcr, and every script and raw result are openly available (see Declarations).
@@ -669,12 +670,13 @@ eight cores. Product-formula circuits are excluded as in Table~\ref{tab:hw}.}\la
 
 \subsection{Logical-level comparison}\label{sec:logical}
 
-Quartz~\cite{quartz}, QUESO~\cite{queso} and VOQC~\cite{voqc} are evaluated on the Nam gate set $\{H,X,\RZ,\CNOT\}$,
+Quartz~\cite{quartz}, QUESO~\cite{queso}, VOQC~\cite{voqc} and GUOQ~\cite{guoq} are evaluated on the Nam gate set $\{H,X,\RZ,\CNOT\}$,
 all-to-all, with total gate count as objective, on \LogicalCircuits\ arithmetic and Toffoli circuits of~\cite{nam2018}. Our
 optimiser runs unchanged with a database over this gate set and equality up to phase. Every tool starts from the decompositions
 distributed with QUESO. VOQC runs its full Nam pass sequence and QUESO its recommended rule sets with five minutes per circuit
 (one hour on \LogicalQuesoHourN\ small circuits improves its total from \LogicalQuesoFiveOnHourTotal\ to
-\LogicalQuesoHourTotal). All \LogicalOutputs\ outputs are equal to their inputs up to phase.
+\LogicalQuesoHourTotal). GUOQ also gets five minutes per circuit, once with its default numerical resynthesis (BQSKit,
+$\epsilon=10^{-8}$) and once with rewrite rules only, which keeps it exact. All \LogicalOutputs\ outputs are equal to their inputs up to phase.
 
 \begin{table}[t]
 \caption{Logical level, Nam gate set, summed over \LogicalCircuits\ circuits, changes relative to the input. The last column
@@ -689,12 +691,14 @@ tool & gates & change & CNOT & change & best on\\
 \end{tabular*}
 \end{table}
 
-VOQC removes \LogicalVoqcSaved\ of the gates and is best on most circuits, and ours removes \LogicalOursSaved, ahead of QUESO,
-Qiskit and TKET (Table~\ref{tab:logical}). VOQC merges rotations over phase polynomials arbitrarily far apart, while our windows
+VOQC and GUOQ remove \LogicalVoqcSaved\ and \LogicalGuoqSaved\ of the gates and share the most best results, GUOQ
+removing the most CNOTs (\LogicalGuoqCxSaved). Ours removes \LogicalOursSaved, ahead of QUESO, Qiskit and TKET but behind
+GUOQ on \LogicalGuoqBeatsOurs\ of \LogicalCircuits\ circuits (Table~\ref{tab:logical}). VOQC merges rotations over phase polynomials arbitrarily far apart, while our windows
 see three qubits, and our windows find rewrites VOQC does not (\texttt{mod5\_4}, \LogicalModFiveOurs\ against
 \LogicalModFiveVoqc\ gates). Run on VOQC's output, our optimiser improves \LogicalVoqcOursBeatsVoqc\ of \LogicalCircuits\
 circuits and gives the best result overall, \LogicalVoqcOursSaved\ fewer gates and \LogicalVoqcOursCxSaved\ fewer CNOTs than
-the input. Quartz was not run.
+the input, fewer gates than GUOQ on \LogicalVoqcOursBeatsGuoq\ of \LogicalCircuits\ circuits (GUOQ is ahead on
+\LogicalGuoqBeatsVoqcOurs). Quartz was not run.
 
 \subsection{Real hardware}\label{sec:realhw}
 
@@ -774,7 +778,8 @@ Heron, the best of all tools after VOQC). A practical pipeline runs a global pas
 (Section~\ref{sec:realhw}) covers \HwRealN\ small circuits, where the effect is below the run-to-run spread.
 (ii) \emph{Global phase.} Exactness including phase costs \HeronPhaseGadgetGates\ single-qubit gates over the Heron suite. With
 phase as metadata the all-gate ratio from level 1 would improve from $\times0.838$ to $\times0.825$.
-(iii) \emph{Baselines.} Quartz was not run, QUESO had five minutes per circuit instead of one hour, other baselines use default
+(iii) \emph{Baselines.} Quartz was not run, QUESO and GUOQ had five minutes per circuit instead of one hour, GUOQ ran
+only at the logical level, other baselines use default
 settings, and on the large suite BQSKit covers only the \LargeBqCircuits\ smallest circuits.
 (iv) \emph{Scale.} Windows have at most three qubits, the code is single-threaded Python, and feed-forward is out of scope.
 Two 64-qubit Heron runs did not finish and \LargeCertPending\ certificates were not re-checked.
