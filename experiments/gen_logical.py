@@ -18,7 +18,8 @@ circuits, equivalence up to global phase, total gates and CNOTs. Every tool gets
 (results/logical/inputs/<name>.qasm, the standard decomposition distributed with QUESO).
 
 Tools (each skipped when not installed): qiskit (L3), tket (FullPeepholeOptimise + rebase), ours (qcr, phase mode,
-gate count), voqc (optimize_nam), queso (time limit --queso-sec). Outputs go to results/logical/<tool>/<name>.qasm,
+gate count), voqc (optimize_nam), queso (time limit --queso-sec), guoq and guoq_rules (GUOQ with and without BQSKit
+resynthesis, time limit --guoq-sec; jar from ~/tools/src/guoq/target). Outputs go to results/logical/<tool>/<name>.qasm,
 rows to results/general/logical_<tag>.jsonl (one row per circuit and tool, resumable). Each output is checked
 against the input: statevector on random states up to global phase (<= 24 qubits), else MQT QCEC.
 """
@@ -161,6 +162,52 @@ def t_queso(path, n, a):
         return _from_qasm_str(next(Path(td).glob("optimized_*.qasm")).read_text())
 
 
+GUOQ = TOOLS / "src" / "guoq"
+
+
+def _guoq_server():
+    """GUOQ resynthesises through a local HTTP server (resynth.py, BQSKit, port 8080); start it once if not up."""
+    import socket
+    import sys
+
+    with socket.socket() as s:
+        if s.connect_ex(("localhost", 8080)) == 0:
+            return
+    log = open(OUT / "guoq_resynth_server.log", "a")
+    subprocess.Popen([sys.executable, "resynth.py", "--bqskit", "--bqskit_auto_workers"], cwd=GUOQ, stdout=log,
+                     stderr=subprocess.STDOUT, start_new_session=True)  # fmt: skip
+    for _ in range(120):
+        time.sleep(1)
+        with socket.socket() as s:
+            if s.connect_ex(("localhost", 8080)) == 0:
+                return
+    raise RuntimeError("GUOQ resynthesis server did not start")
+
+
+def t_guoq(path, n, a, resynth=True):
+    """GUOQ (Xu et al., ASPLOS 2025): QUESO rules + BQSKit resynthesis under simulated annealing, total gate count,
+    Nam gate set, --guoq-sec per circuit. With resynthesis the output is exact only up to epsilon = 1e-8 (GUOQ's
+    default); rules only (-resynth NONE) is exact. GUOQ writes its best circuit so far and is stopped by a timeout."""
+    jar = next((GUOQ / "target").glob("GUOQ-*-jar-with-dependencies.jar"))
+    if resynth:
+        _guoq_server()
+    with tempfile.TemporaryDirectory() as td:
+        cmd = ["java", "-Xmx2g", "-cp", str(jar), "qoptimizer.Optimizer", "-g", "NAM", "-opt", "TOTAL", "-out", td,
+               "--seed", "0"] + ([] if resynth else ["-resynth", "NONE"]) + [str(path)]  # fmt: skip
+        try:
+            subprocess.run(cmd, capture_output=True, timeout=a.guoq_sec, cwd=GUOQ)
+        except subprocess.TimeoutExpired:
+            pass  # the normal way GUOQ ends
+        sols = list(Path(td).glob("latest_sol_*"))
+        if not sols:  # nothing better than the input was found
+            return read(path)[0]
+        return _from_qasm_str(sols[0].read_text())
+
+
+def t_guoq_rules(path, n, a):
+    return t_guoq(path, n, a, resynth=False)
+
+
 def _from_qasm_str(txt):
     from qiskit import QuantumCircuit, transpile
 
@@ -173,7 +220,8 @@ def _from_qasm_str(txt):
 
 
 TOOL_FNS = dict(
-    qiskit=t_qiskit, tket=t_tket, ours=t_ours, voqc=t_voqc, voqc_ours=t_voqc_ours, queso=t_queso, queso5=t_queso
+    qiskit=t_qiskit, tket=t_tket, ours=t_ours, voqc=t_voqc, voqc_ours=t_voqc_ours, queso=t_queso, queso5=t_queso,
+    guoq=t_guoq, guoq_rules=t_guoq_rules,
 )  # queso5: --queso-sec 300
 
 
@@ -183,6 +231,8 @@ def available(tool):
         "queso": (TOOLS / "queso_rules" / "rules_q3_s6_nam.txt").exists()
         and any((TOOLS / "src" / "queso" / "target").glob("*with-dependencies.jar")),
         "voqc_ours": (TOOLS / "bin" / "voqc_nam").exists(),
+        "guoq": any((GUOQ / "target").glob("GUOQ-*-jar-with-dependencies.jar")),
+        "guoq_rules": any((GUOQ / "target").glob("GUOQ-*-jar-with-dependencies.jar")),
     }.get(tool.rstrip("5"), True)
 
 
@@ -213,6 +263,7 @@ if __name__ == "__main__":
     ap.add_argument("--procs", type=int, default=6)
     ap.add_argument("--ours-cost", default="count", choices=["count", "w2"])
     ap.add_argument("--queso-sec", type=float, default=600)
+    ap.add_argument("--guoq-sec", type=float, default=300)
     ap.add_argument("--tool-sec", type=float, default=3600)
     ap.add_argument("--tag", default="v1")
     a = ap.parse_args()

@@ -1,0 +1,234 @@
+tools: ['guoq', 'guoq_rules'] skipped: []
+159 rows done, 52 to run
+FAILED adder_8 guoq_rules
+Traceback (most recent call last):
+  File "/home/arnav/qcr/experiments/gen_logical.py", line 253, in job
+    native=all(x.name in ("h", "x", "rz", "cx") for x in g), check=check(g0, g, n),
+                                                                   ~~~~~^^^^^^^^^^
+  File "/home/arnav/qcr/experiments/gen_logical.py", line 99, in check
+    r = _qcec_check(to_qiskit(a, n), to_qiskit(b, n))  # in-process: pool workers may not start child processes
+  File "/home/arnav/qcr/experiments/gen_large.py", line 101, in _qcec_check
+    from mqt import qcec
+ModuleNotFoundError: No module named 'mqt'
+
+FAILED adder_8 guoq
+Traceback (most recent call last):
+  File "/home/arnav/qcr/experiments/gen_logical.py", line 253, in job
+    native=all(x.name in ("h", "x", "rz", "cx") for x in g), check=check(g0, g, n),
+                                                                   ~~~~~^^^^^^^^^^
+  File "/home/arnav/qcr/experiments/gen_logical.py", line 99, in check
+    r = _qcec_check(to_qiskit(a, n), to_qiskit(b, n))  # in-process: pool workers may not start child processes
+  File "/home/arnav/qcr/experiments/gen_large.py", line 101, in _qcec_check
+    from mqt import qcec
+ModuleNotFoundError: No module named 'mqt'
+
+{"name": "barenco_tof_3", "tool": "guoq", "total": 48, "cx": 20, "seconds": 300.1896466790022}
+{"name": "barenco_tof_3", "tool": "guoq_rules", "total": 48, "cx": 20, "seconds": 300.386166307002}
+{"name": "barenco_tof_4", "tool": "guoq", "total": 89, "cx": 38, "seconds": 300.2300700449996}
+{"name": "barenco_tof_4", "tool": "guoq_rules", "total": 89, "cx": 38, "seconds": 300.2524226869973}
+{"name": "barenco_tof_5", "tool": "guoq", "total": 130, "cx": 56, "seconds": 300.2171361159999}
+{"name": "barenco_tof_5", "tool": "guoq_rules", "total": 130, "cx": 56, "seconds": 300.31484534500123}
+{"name": "barenco_tof_10", "tool": "guoq", "total": 335, "cx": 146, "seconds": 300.2705449340028}
+{"name": "barenco_tof_10", "tool": "guoq_rules", "total": 337, "cx": 147, "seconds": 300.54481600299914}
+{"name": "csla_mux_3", "tool": "guoq", "total": 149, "cx": 71, "seconds": 300.2642845749979}
+{"name": "csla_mux_3", "tool": "guoq_rules", "total": 149, "cx": 71, "seconds": 300.43221871100104}
+FAILED csum_mux_9 guoq
+Traceback (most recent call last):
+  File "/home/arnav/qcr/experiments/gen_logical.py", line 253, in job
+    native=all(x.name in ("h", "x", "rz", "cx") for x in g), check=check(g0, g, n),
+                                                                   ~~~~~^^^^^^^^^^
+  File "/home/arnav/qcr/experiments/gen_logical.py", line 99, in check
+    r = _qcec_check(to_qiskit(a, n), to_qiskit(b, n))  # in-process: pool workers may not start child processes
+  File "/home/arnav/qcr/experiments/gen_large.py", line 101, in _qcec_check
+    from mqt import qcec
+ModuleNotFoundError: No module named 'mqt'
+
+FAILED csum_mux_9 guoq_rules
+Traceback (most recent call last):
+  File "/home/arnav/qcr/experiments/gen_logical.py", line 253, in job
+    native=all(x.name in ("h", "x", "rz", "cx") for x in g), check=check(g0, g, n),
+                                                                   ~~~~~^^^^^^^^^^
+  File "/home/arnav/qcr/experiments/gen_logical.py", line 99, in check
+    r = _qcec_check(to_qiskit(a, n), to_qiskit(b, n))  # in-process: pool workers may not start child processes
+  File "/home/arnav/qcr/experiments/gen_large.py", line 101, in _qcec_check
+    from mqt import qcec
+ModuleNotFoundError: No module named 'mqt'
+
+{"name": "gf2^4_mult", "tool": "guoq", "total": 178, "cx": 90, "seconds": 300.22559789599836}
+{"name": "gf2^4_mult", "tool": "guoq_rules", "total": 182, "cx": 91, "seconds": 300.21940641499896}
+{"name": "gf2^5_mult", "tool": "guoq", "total": 284, "cx": 147, "seconds": 300.2376502599982}
+{"name": "gf2^5_mult", "tool": "guoq_rules", "total": 282, "cx": 145, "seconds": 300.2577809229988}
+{"name": "gf2^6_mult", "tool": "guoq", "total": 395, "cx": 207, "seconds": 300.2363616579969}
+{"name": "gf2^6_mult", "tool": "guoq_rules", "total": 398, "cx": 205, "seconds": 300.240020897003}
+FAILED gf2^7_mult guoq
+Traceback (most recent call last):
+  File "/home/arnav/qcr/experiments/gen_logical.py", line 253, in job
+    native=all(x.name in ("h", "x", "rz", "cx") for x in g), check=check(g0, g, n),
+                                                                   ~~~~~^^^^^^^^^^
+  File "/home/arnav/qcr/experiments/gen_logical.py", line 99, in check
+    r = _qcec_check(to_qiskit(a, n), to_qiskit(b, n))  # in-process: pool workers may not start child processes
+  File "/home/arnav/qcr/experiments/gen_large.py", line 101, in _qcec_check
+    from mqt import qcec
+ModuleNotFoundError: No module named 'mqt'
+
+FAILED gf2^7_mult guoq_rules
+Traceback (most recent call last):
+  File "/home/arnav/qcr/experiments/gen_logical.py", line 253, in job
+    native=all(x.name in ("h", "x", "rz", "cx") for x in g), check=check(g0, g, n),
+                                                                   ~~~~~^^^^^^^^^^
+  File "/home/arnav/qcr/experiments/gen_logical.py", line 99, in check
+    r = _qcec_check(to_qiskit(a, n), to_qiskit(b, n))  # in-process: pool workers may not start child processes
+  File "/home/arnav/qcr/experiments/gen_large.py", line 101, in _qcec_check
+    from mqt import qcec
+ModuleNotFoundError: No module named 'mqt'
+
+FAILED gf2^8_mult guoq
+Traceback (most recent call last):
+  File "/home/arnav/qcr/experiments/gen_logical.py", line 253, in job
+    native=all(x.name in ("h", "x", "rz", "cx") for x in g), check=check(g0, g, n),
+                                                                   ~~~~~^^^^^^^^^^
+  File "/home/arnav/qcr/experiments/gen_logical.py", line 99, in check
+    r = _qcec_check(to_qiskit(a, n), to_qiskit(b, n))  # in-process: pool workers may not start child processes
+  File "/home/arnav/qcr/experiments/gen_large.py", line 101, in _qcec_check
+    from mqt import qcec
+ModuleNotFoundError: No module named 'mqt'
+
+FAILED gf2^8_mult guoq_rules
+Traceback (most recent call last):
+  File "/home/arnav/qcr/experiments/gen_logical.py", line 253, in job
+    native=all(x.name in ("h", "x", "rz", "cx") for x in g), check=check(g0, g, n),
+                                                                   ~~~~~^^^^^^^^^^
+  File "/home/arnav/qcr/experiments/gen_logical.py", line 99, in check
+    r = _qcec_check(to_qiskit(a, n), to_qiskit(b, n))  # in-process: pool workers may not start child processes
+  File "/home/arnav/qcr/experiments/gen_large.py", line 101, in _qcec_check
+    from mqt import qcec
+ModuleNotFoundError: No module named 'mqt'
+
+FAILED gf2^9_mult guoq
+Traceback (most recent call last):
+  File "/home/arnav/qcr/experiments/gen_logical.py", line 253, in job
+    native=all(x.name in ("h", "x", "rz", "cx") for x in g), check=check(g0, g, n),
+                                                                   ~~~~~^^^^^^^^^^
+  File "/home/arnav/qcr/experiments/gen_logical.py", line 99, in check
+    r = _qcec_check(to_qiskit(a, n), to_qiskit(b, n))  # in-process: pool workers may not start child processes
+  File "/home/arnav/qcr/experiments/gen_large.py", line 101, in _qcec_check
+    from mqt import qcec
+ModuleNotFoundError: No module named 'mqt'
+
+FAILED gf2^9_mult guoq_rules
+Traceback (most recent call last):
+  File "/home/arnav/qcr/experiments/gen_logical.py", line 253, in job
+    native=all(x.name in ("h", "x", "rz", "cx") for x in g), check=check(g0, g, n),
+                                                                   ~~~~~^^^^^^^^^^
+  File "/home/arnav/qcr/experiments/gen_logical.py", line 99, in check
+    r = _qcec_check(to_qiskit(a, n), to_qiskit(b, n))  # in-process: pool workers may not start child processes
+  File "/home/arnav/qcr/experiments/gen_large.py", line 101, in _qcec_check
+    from mqt import qcec
+ModuleNotFoundError: No module named 'mqt'
+
+FAILED gf2^10_mult guoq
+Traceback (most recent call last):
+  File "/home/arnav/qcr/experiments/gen_logical.py", line 253, in job
+    native=all(x.name in ("h", "x", "rz", "cx") for x in g), check=check(g0, g, n),
+                                                                   ~~~~~^^^^^^^^^^
+  File "/home/arnav/qcr/experiments/gen_logical.py", line 99, in check
+    r = _qcec_check(to_qiskit(a, n), to_qiskit(b, n))  # in-process: pool workers may not start child processes
+  File "/home/arnav/qcr/experiments/gen_large.py", line 101, in _qcec_check
+    from mqt import qcec
+ModuleNotFoundError: No module named 'mqt'
+
+FAILED gf2^10_mult guoq_rules
+Traceback (most recent call last):
+  File "/home/arnav/qcr/experiments/gen_logical.py", line 253, in job
+    native=all(x.name in ("h", "x", "rz", "cx") for x in g), check=check(g0, g, n),
+                                                                   ~~~~~^^^^^^^^^^
+  File "/home/arnav/qcr/experiments/gen_logical.py", line 99, in check
+    r = _qcec_check(to_qiskit(a, n), to_qiskit(b, n))  # in-process: pool workers may not start child processes
+  File "/home/arnav/qcr/experiments/gen_large.py", line 101, in _qcec_check
+    from mqt import qcec
+ModuleNotFoundError: No module named 'mqt'
+
+{"name": "mod5_4", "tool": "guoq", "total": 40, "cx": 18, "seconds": 300.231113222002}
+{"name": "mod5_4", "tool": "guoq_rules", "total": 40, "cx": 18, "seconds": 300.2171723970023}
+{"name": "mod_mult_55", "tool": "guoq", "total": 102, "cx": 41, "seconds": 300.2243995450008}
+{"name": "mod_mult_55", "tool": "guoq_rules", "total": 100, "cx": 41, "seconds": 300.2282914940006}
+{"name": "mod_red_21", "tool": "guoq", "total": 226, "cx": 90, "seconds": 300.2439445199998}
+{"name": "mod_red_21", "tool": "guoq_rules", "total": 227, "cx": 92, "seconds": 300.2481348550027}
+FAILED qcla_adder_10 guoq
+Traceback (most recent call last):
+  File "/home/arnav/qcr/experiments/gen_logical.py", line 253, in job
+    native=all(x.name in ("h", "x", "rz", "cx") for x in g), check=check(g0, g, n),
+                                                                   ~~~~~^^^^^^^^^^
+  File "/home/arnav/qcr/experiments/gen_logical.py", line 99, in check
+    r = _qcec_check(to_qiskit(a, n), to_qiskit(b, n))  # in-process: pool workers may not start child processes
+  File "/home/arnav/qcr/experiments/gen_large.py", line 101, in _qcec_check
+    from mqt import qcec
+ModuleNotFoundError: No module named 'mqt'
+
+FAILED qcla_adder_10 guoq_rules
+Traceback (most recent call last):
+  File "/home/arnav/qcr/experiments/gen_logical.py", line 253, in job
+    native=all(x.name in ("h", "x", "rz", "cx") for x in g), check=check(g0, g, n),
+                                                                   ~~~~~^^^^^^^^^^
+  File "/home/arnav/qcr/experiments/gen_logical.py", line 99, in check
+    r = _qcec_check(to_qiskit(a, n), to_qiskit(b, n))  # in-process: pool workers may not start child processes
+  File "/home/arnav/qcr/experiments/gen_large.py", line 101, in _qcec_check
+    from mqt import qcec
+ModuleNotFoundError: No module named 'mqt'
+
+FAILED qcla_com_7 guoq
+Traceback (most recent call last):
+  File "/home/arnav/qcr/experiments/gen_logical.py", line 253, in job
+    native=all(x.name in ("h", "x", "rz", "cx") for x in g), check=check(g0, g, n),
+                                                                   ~~~~~^^^^^^^^^^
+  File "/home/arnav/qcr/experiments/gen_logical.py", line 99, in check
+    r = _qcec_check(to_qiskit(a, n), to_qiskit(b, n))  # in-process: pool workers may not start child processes
+  File "/home/arnav/qcr/experiments/gen_large.py", line 101, in _qcec_check
+    from mqt import qcec
+ModuleNotFoundError: No module named 'mqt'
+
+FAILED qcla_com_7 guoq_rules
+Traceback (most recent call last):
+  File "/home/arnav/qcr/experiments/gen_logical.py", line 253, in job
+    native=all(x.name in ("h", "x", "rz", "cx") for x in g), check=check(g0, g, n),
+                                                                   ~~~~~^^^^^^^^^^
+  File "/home/arnav/qcr/experiments/gen_logical.py", line 99, in check
+    r = _qcec_check(to_qiskit(a, n), to_qiskit(b, n))  # in-process: pool workers may not start child processes
+  File "/home/arnav/qcr/experiments/gen_large.py", line 101, in _qcec_check
+    from mqt import qcec
+ModuleNotFoundError: No module named 'mqt'
+
+FAILED qcla_mod_7 guoq
+Traceback (most recent call last):
+  File "/home/arnav/qcr/experiments/gen_logical.py", line 253, in job
+    native=all(x.name in ("h", "x", "rz", "cx") for x in g), check=check(g0, g, n),
+                                                                   ~~~~~^^^^^^^^^^
+  File "/home/arnav/qcr/experiments/gen_logical.py", line 99, in check
+    r = _qcec_check(to_qiskit(a, n), to_qiskit(b, n))  # in-process: pool workers may not start child processes
+  File "/home/arnav/qcr/experiments/gen_large.py", line 101, in _qcec_check
+    from mqt import qcec
+ModuleNotFoundError: No module named 'mqt'
+
+FAILED qcla_mod_7 guoq_rules
+Traceback (most recent call last):
+  File "/home/arnav/qcr/experiments/gen_logical.py", line 253, in job
+    native=all(x.name in ("h", "x", "rz", "cx") for x in g), check=check(g0, g, n),
+                                                                   ~~~~~^^^^^^^^^^
+  File "/home/arnav/qcr/experiments/gen_logical.py", line 99, in check
+    r = _qcec_check(to_qiskit(a, n), to_qiskit(b, n))  # in-process: pool workers may not start child processes
+  File "/home/arnav/qcr/experiments/gen_large.py", line 101, in _qcec_check
+    from mqt import qcec
+ModuleNotFoundError: No module named 'mqt'
+
+{"name": "rc_adder_6", "tool": "guoq", "total": 184, "cx": 84, "seconds": 300.25650149500143}
+{"name": "rc_adder_6", "tool": "guoq_rules", "total": 184, "cx": 84, "seconds": 300.24507393899694}
+{"name": "tof_3", "tool": "guoq", "total": 40, "cx": 16, "seconds": 300.25741451799695}
+{"name": "tof_3", "tool": "guoq_rules", "total": 40, "cx": 16, "seconds": 300.2627996650044}
+{"name": "tof_4", "tool": "guoq", "total": 65, "cx": 26, "seconds": 300.25345881800604}
+{"name": "tof_4", "tool": "guoq_rules", "total": 65, "cx": 26, "seconds": 300.2560332380017}
+{"name": "tof_5", "tool": "guoq", "total": 90, "cx": 36, "seconds": 300.187572695002}
+{"name": "tof_5", "tool": "guoq_rules", "total": 90, "cx": 36, "seconds": 300.200613645}
+{"name": "tof_10", "tool": "guoq", "total": 215, "cx": 86, "seconds": 300.16971596599615}
+{"name": "tof_10", "tool": "guoq_rules", "total": 215, "cx": 86, "seconds": 300.3473237100043}
+{"name": "vbe_adder_3", "tool": "guoq", "total": 91, "cx": 41, "seconds": 300.19553793099476}
+{"name": "vbe_adder_3", "tool": "guoq_rules", "total": 87, "cx": 38, "seconds": 300.1762119190025}

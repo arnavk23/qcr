@@ -148,6 +148,8 @@ TOOLS = [
     ("tket", "TKET (FullPeepholeOptimise)"),
     ("queso5", "QUESO (5 min per circuit)"),
     ("voqc", "VOQC"),
+    ("guoq", "GUOQ (5 min per circuit)"),
+    ("guoq_rules", "GUOQ, rules only (exact)"),
     ("ours", "ours (exact up to phase, gate count)"),
     ("voqc_ours", "VOQC, then ours"),
 ]
@@ -177,6 +179,9 @@ cmd("LogicalOutputs", len(Lg))
 cmd("LogicalFailed", sum(not r["check"]["ok"] or not r["native"] for r in Lg))
 cmd("LogicalVoqcOursBeatsVoqc", sum(by[n]["voqc_ours"]["total"] < by[n]["voqc"]["total"] for n in names))
 cmd("LogicalOursBeatsVoqc", sum(by[n]["ours"]["total"] < by[n]["voqc"]["total"] for n in names))
+cmd("LogicalVoqcOursBeatsGuoq", sum(by[n]["voqc_ours"]["total"] < by[n]["guoq"]["total"] for n in names))
+cmd("LogicalGuoqBeatsVoqcOurs", sum(by[n]["voqc_ours"]["total"] > by[n]["guoq"]["total"] for n in names))
+cmd("LogicalGuoqBeatsOurs", sum(by[n]["ours"]["total"] > by[n]["guoq"]["total"] for n in names))
 cmd("LogicalOursBeatsQueso", sum(by[n]["ours"]["total"] < by[n]["queso5"]["total"] for n in names))
 cmd("LogicalModFiveOurs", by["mod5_4"]["ours"]["total"])
 cmd("LogicalModFiveVoqc", by["mod5_4"]["voqc"]["total"])

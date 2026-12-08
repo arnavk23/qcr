@@ -44,6 +44,8 @@
 \input{robust_numbers.tex}
 \input{hw_real_numbers.tex}
 \input{fig_numbers.tex}
+\input{scaling_numbers.tex}
+\input{four_exact_numbers.tex}
 \newcommand{\cs}{0.95}% one scale for every circuit diagram, so gates print at the same size in every panel
 
 \raggedbottom
@@ -69,8 +71,8 @@ truth the optimiser reaches the proven optimum on \TThreeAtOpt/20 and \TFourAtOp
 where the earlier database method is $4.5\times$ and $3.0\times$ above it, and on \CTPlantGenAtOpt/\CTPlantN\ planted
 Clifford+T circuits. On \HwCompared\ algorithm circuits compiled by Qiskit for IBM Heron it removes 13\% of the gates
 without adding a two-qubit gate, after BQSKit it removes a further \HeronStackAllSaved, on circuits of up to
-\LargeHeronMaxQubits\ qubits it removes \LargeHeronFromLThreeAllSaved, and run after VOQC it gives the best of six tools
-at the logical level. Every reported output is verified.}
+\LargeHeronMaxQubits\ qubits it removes \LargeHeronFromLThreeAllSaved, and at the logical level, run after VOQC, it gives
+the lowest total gate count of all tools compared, GUOQ included. Every reported output is verified.}
 
 \keywords{quantum circuit optimization, peephole optimization, Clifford group, Clifford+T, Cayley graph, exact
 synthesis, qubit mapping, noise-aware compilation}
@@ -84,7 +86,7 @@ Compiling a circuit into a device's native gates leaves redundancy, and on noisy
 Rosenhahn, Osborne and Hirche~\cite{rosenhahn2025} showed that a strikingly simple, gate-set-agnostic idea already
 shortens circuits beyond Qiskit~\cite{qiskit2024}. A window of a few gates is replaced by a shorter equivalent word looked
 up in an enumerated database of small circuits. The idea belongs to the family of database-driven and peephole
-optimisers~\cite{prasad2006,golubitsky2012,nam2018,iten2022,bravyi2021templates,quartz,queso,quarl}, but needs no
+optimisers~\cite{prasad2006,golubitsky2012,nam2018,iten2022,bravyi2021templates,quartz,queso,quarl,guoq}, but needs no
 hand-written rules.
 
 This paper takes the approach from a proof of concept to an optimiser for real devices, and supplies the theory and the
@@ -102,7 +104,8 @@ uses no structure of the gate set, and \emph{exact ground truth}, which does and
   and exact two-qubit Clifford+T distances with planted benchmarks (Section~\ref{sec:exact}).
 \item \emph{Evaluation} on the benchmarks of~\cite{rosenhahn2025} against proven optima, on \HwCompared\ algorithm circuits
   for IBM Heron and trapped ions, on circuits of up to \LargeHeronMaxQubits\ qubits, at the logical level and on an IBM
-  device, against Qiskit, TKET~\cite{tket2021}, BQSKit~\cite{bqskit}, VOQC~\cite{voqc} and QUESO~\cite{queso}
+  device, against Qiskit, TKET~\cite{tket2021}, BQSKit~\cite{bqskit}, VOQC~\cite{voqc}, QUESO~\cite{queso} and
+  GUOQ~\cite{guoq}
   (Section~\ref{sec:exp}).
 \end{enumerate}
 The implementation, \qcr, and every script and raw result are openly available (see Declarations).
@@ -117,6 +120,10 @@ enumerated equivalent pairs into rewrite rules~\cite{quartz,queso,quarl} are sta
 stores optimal words directly and needs no rule generation. We keep this simplicity and change what is stored (canonical
 orbit keys), where it is applied (convex windows on coupled qubits) and what is optimised (calibrated cost). Resynthesis
 compilers such as BQSKit~\cite{bqskit} re-synthesise blocks numerically~\cite{qsearch,leap}, exact only up to a tolerance.
+GUOQ~\cite{guoq}, the current state of the art among rewriting-based optimisers, interleaves QUESO's rewrite rules with
+numerical resynthesis in a randomised search and is exact only when resynthesis is switched off. Like QUESO it explores
+rewrites by search under a time budget, whereas we look up a stored optimal word for every window and so need no search
+over rule applications.
 
 \paragraph{Optimal synthesis and ground truth.} Clifford circuits are described by stabiliser
 tableaux~\cite{aaronson2004}, have a complete set of relations~\cite{selinger2015} and are known optimally up to six
@@ -370,6 +377,21 @@ so exact sphere sizes up to depth $k$ give lower bounds on $\mathbb E|g|$ that h
 
 At $n=4$ ($|G|=1.21\times10^{13}$), exact spheres to depth 6 give $\mathbb E|g|\ge\LBFourIon$ (ion) and $\ge\LBFourIbm$
 (IBM-style).
+
+Individual circuits admit sharper certificates. A meet-in-the-middle search stores the ball $B(R_1)$ around the identity
+and the ball of radius $R_2$ around the target $g$, and streams one further layer around $g$. Since $\Gamma=\Gamma^{-1}$, a match
+gives $|g|$ exactly whenever $|g|\le R_1+R_2+1$, and no match certifies $|g|\ge R_1+R_2+2$. Hashed lookups are confirmed on the
+full tableau codes, and every optimal word is rebuilt and checked against the unitary. On all 40 three-qubit circuits the search
+agrees with the Cayley tables. We ran it on the first \FourExIonN\ journal circuits of each 4-qubit alphabet, with
+$(R_1,R_2)=(\FourExIonRadii)$ for ion and $(\FourExIbmRadii)$ for IBM-style, which take about \FourExIonSec\,s and
+\FourExIbmSec\,s per circuit and up to 6\,GB of memory. It proves the optimum of \FourExIonExact\ ion circuit
+(\FourExIonMin\ gates) and \FourExIbmExact\ IBM-style circuit (\FourExIbmMin\ gates). The other \FourExIonOpen\ and
+\FourExIbmOpen\ circuits need at least \FourExIonBound\ and \FourExIbmBound\ gates; raising the IBM-style reach from 15 to
+\FourExIbmReach\ settled no further circuit. The per-circuit bounds average \FourExIonLBAll\ and \FourExIbmLBAll, against the counting bounds
+\LBFourIon\ and \LBFourIbm, and the general optimiser is within a factor \FourExIonGenOverLB\ (ion) and
+\FourExIbmGenOverLB\ (IBM-style) of them on these circuits. On the two circuits with a proven optimum it uses
+\FourExIonGenOnExact\ and \FourExIbmGenOnExact\ gates, so at four qubits the remaining gap is real and not an artefact
+of weak bounds.
 
 %=====================================================================
 \section{Certified ground truth}\label{sec:exact}
@@ -643,14 +665,34 @@ as one block beyond its 12-wire limit. The current checker checks each patch sep
 seconds per circuit on the 60-circuit suite and minutes, up to \LargeHeronMaxSec\,h, on the large suite in single-threaded
 Python, the main cost of the method at scale.
 
+\paragraph{Scaling.} Fig.~\ref{fig:scaling} puts the two costs next to the savings. A database is built once per device and
+equivalence notion. Its build time grows about linearly with its size (fitted exponent \ScDbSlope\ over all databases), so
+the cost of one more depth is set by how fast the classes grow: on Heron's line windows a depth adds $\times$\ScDbHeronSizeGrowth\
+classes and $\times$\ScDbHeronTimeGrowth\ time (\ScDbHeronPhaseSize\,M classes in \ScDbHeronPhaseMin\ minutes at depth
+\ScDbHeronPhaseDepth), and on the ion's three-qubit windows $\times$\ScDbIonSizeGrowth\ and $\times$\ScDbIonTimeGrowth\
+(\ScDbIonPhaseSize\,M classes in \ScDbIonPhaseMin\ minutes at depth \ScDbIonPhaseDepth). The optimiser time grows as a power
+of the input length with fitted exponents \ScOptHeronSlope\ (Heron, $R^2=\ScOptHeronRsq$) and \ScOptIonSlope\ (ion,
+$R^2=\ScOptIonRsq$) from a few gates to \ScLargeMaxGates. The fraction of gates removed changes little with size
+(\ScSavedHeronHw\ and \ScSavedHeronLarge\ of the level-1 input on Heron for the 60-circuit and large suites, \ScSavedIonHw\
+and \ScSavedIonLarge\ on ions).
+
+\begin{figure}[t]
+\centering\includegraphics[width=\textwidth]{figs/fig_scaling.pdf}
+\caption{Run-time scaling. (a) Database build time against the number of stored classes, one point per depth (cumulative,
+single-threaded). (b) Optimiser time per circuit against input length (Qiskit level~1 output), with power-law fits per device.
+(c) Fraction of the input gates removed. The 60-circuit suite ran one circuit at a time, the large suite several at a time on
+eight cores. Product-formula circuits are excluded as in Table~\ref{tab:hw}.}\label{fig:scaling}
+\end{figure}
+
 \subsection{Logical-level comparison}\label{sec:logical}
 
-Quartz~\cite{quartz}, QUESO~\cite{queso} and VOQC~\cite{voqc} are evaluated on the Nam gate set $\{H,X,\RZ,\CNOT\}$,
+Quartz~\cite{quartz}, QUESO~\cite{queso}, VOQC~\cite{voqc} and GUOQ~\cite{guoq} are evaluated on the Nam gate set $\{H,X,\RZ,\CNOT\}$,
 all-to-all, with total gate count as objective, on \LogicalCircuits\ arithmetic and Toffoli circuits of~\cite{nam2018}. Our
 optimiser runs unchanged with a database over this gate set and equality up to phase. Every tool starts from the decompositions
 distributed with QUESO. VOQC runs its full Nam pass sequence and QUESO its recommended rule sets with five minutes per circuit
 (one hour on \LogicalQuesoHourN\ small circuits improves its total from \LogicalQuesoFiveOnHourTotal\ to
-\LogicalQuesoHourTotal). All \LogicalOutputs\ outputs are equal to their inputs up to phase.
+\LogicalQuesoHourTotal). GUOQ also gets five minutes per circuit, once with its default numerical resynthesis (BQSKit,
+$\epsilon=10^{-8}$) and once with rewrite rules only, which keeps it exact. All \LogicalOutputs\ outputs are equal to their inputs up to phase.
 
 \begin{table}[t]
 \caption{Logical level, Nam gate set, summed over \LogicalCircuits\ circuits, changes relative to the input. The last column
@@ -665,12 +707,14 @@ tool & gates & change & CNOT & change & best on\\
 \end{tabular*}
 \end{table}
 
-VOQC removes \LogicalVoqcSaved\ of the gates and is best on most circuits, and ours removes \LogicalOursSaved, ahead of QUESO,
-Qiskit and TKET (Table~\ref{tab:logical}). VOQC merges rotations over phase polynomials arbitrarily far apart, while our windows
+VOQC and GUOQ remove \LogicalVoqcSaved\ and \LogicalGuoqSaved\ of the gates and share the most best results, GUOQ
+removing the most CNOTs (\LogicalGuoqCxSaved). Ours removes \LogicalOursSaved, ahead of QUESO, Qiskit and TKET but behind
+GUOQ on \LogicalGuoqBeatsOurs\ of \LogicalCircuits\ circuits (Table~\ref{tab:logical}). VOQC merges rotations over phase polynomials arbitrarily far apart, while our windows
 see three qubits, and our windows find rewrites VOQC does not (\texttt{mod5\_4}, \LogicalModFiveOurs\ against
 \LogicalModFiveVoqc\ gates). Run on VOQC's output, our optimiser improves \LogicalVoqcOursBeatsVoqc\ of \LogicalCircuits\
 circuits and gives the best result overall, \LogicalVoqcOursSaved\ fewer gates and \LogicalVoqcOursCxSaved\ fewer CNOTs than
-the input. Quartz was not run.
+the input, fewer gates than GUOQ on \LogicalVoqcOursBeatsGuoq\ of \LogicalCircuits\ circuits (GUOQ is ahead on
+\LogicalGuoqBeatsVoqcOurs). Quartz was not run.
 
 \subsection{Real hardware}\label{sec:realhw}
 
@@ -750,7 +794,8 @@ Heron, the best of all tools after VOQC). A practical pipeline runs a global pas
 (Section~\ref{sec:realhw}) covers \HwRealN\ small circuits, where the effect is below the run-to-run spread.
 (ii) \emph{Global phase.} Exactness including phase costs \HeronPhaseGadgetGates\ single-qubit gates over the Heron suite. With
 phase as metadata the all-gate ratio from level 1 would improve from $\times0.838$ to $\times0.825$.
-(iii) \emph{Baselines.} Quartz was not run, QUESO had five minutes per circuit instead of one hour, other baselines use default
+(iii) \emph{Baselines.} Quartz was not run, QUESO and GUOQ had five minutes per circuit instead of one hour, GUOQ ran
+only at the logical level, other baselines use default
 settings, and on the large suite BQSKit covers only the \LargeBqCircuits\ smallest circuits.
 (iv) \emph{Scale.} Windows have at most three qubits, the code is single-threaded Python, and feed-forward is out of scope.
 Two 64-qubit Heron runs did not finish and \LargeCertPending\ certificates were not re-checked.
