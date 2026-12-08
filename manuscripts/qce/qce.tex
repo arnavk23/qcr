@@ -1,0 +1,519 @@
+%% IEEE QCE conference version of ../paper/paper.tex (IEEEtran, 10pt, two-column).
+%% Limit (QCE26 rules, re-check for QCE27): 10 pages incl. figures, tables, appendices, plus 2 pages of references.
+%% Build: pdflatex qce, bibtex qce, pdflatex qce x2.  All numbers come from the journal version's generated files.
+\documentclass[conference,10pt]{IEEEtran}
+
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{amsthm}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage{cite}
+
+\graphicspath{{../paper/}}
+\newcommand{\botrule}{\bottomrule}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+
+\newcommand{\Cl}{\mathcal C}
+\newcommand{\Cay}{\mathrm{Cay}}
+\newcommand{\ev}{\mathrm{ev}}
+\newcommand{\RXX}{\mathrm{RXX}}\newcommand{\RX}{\mathrm{RX}}\newcommand{\RY}{\mathrm{RY}}\newcommand{\RZ}{\mathrm{RZ}}
+\newcommand{\CZ}{\mathrm{CZ}}\newcommand{\SX}{\mathrm{SX}}\newcommand{\CNOT}{\mathrm{CNOT}}
+\newcommand{\op}[1]{\lVert#1\rVert}
+\newcommand{\Dw}{\mathbb D[\omega]}
+\newcommand{\Zw}{\mathbb Z[\omega]}
+\newcommand{\qcr}{\texttt{qcr}}
+
+\input{../paper/ext_numbers.tex}
+\input{../paper/gen_numbers.tex}
+\input{../paper/gen_hw_table.tex}
+\input{../paper/new_numbers.tex}
+\input{../paper/large_numbers.tex}
+\input{../paper/robust_numbers.tex}
+\input{../paper/hw_real_numbers.tex}
+\input{../paper/fig_numbers.tex}
+\input{../paper/scaling_numbers.tex}
+\input{../paper/four_exact_numbers.tex}
+
+\begin{document}
+
+\title{Exact, Hardware-Aware Local Rewriting of Quantum Circuits, with Certified Ground Truth}
+
+\author{\IEEEauthorblockN{Arnav Kapoor}
+\IEEEauthorblockA{Indian Institute of Science Education and Research Bhopal, India}}
+
+\maketitle
+
+\begin{abstract}
+Local rewriting shortens a quantum circuit by replacing short sub-circuits with cheaper equivalents from a precomputed
+database. Building on the database method of Rosenhahn, Osborne and Hirche, we turn local rewriting into an exact,
+hardware-aware optimiser with a mathematical foundation. Every notion of equivalent sub-circuit we need is the orbit
+relation of a group action, which fixes the database keys and yields soundness and error bounds. The optimiser is gate-set
+agnostic, exact including global phase, uses calibrated costs and connectivity-aware convex windows, relocates circuits to
+the cheapest region of the chip, and emits replay certificates that an independent checker verifies a few qubits at a time.
+For discrete gate sets we prove when local optimality is global, enumerate all 92,897,280 three-qubit Clifford elements and
+certify optimal lengths of two-qubit Clifford+T circuits in exact arithmetic. Against this ground truth the optimiser reaches
+the proven optimum on \TThreeAtOpt/20 and \TFourAtOpt/20 three-qubit benchmark circuits, where the earlier method is
+$4.5\times$ and $3.0\times$ above it. On \HwCompared\ algorithm circuits compiled by Qiskit for IBM Heron it removes 13\% of
+the gates without adding a two-qubit gate, on circuits of up to \LargeHeronMaxQubits\ qubits it removes
+\LargeHeronFromLThreeAllSaved, and at the logical level, run after VOQC, it gives the lowest gate count of all tools
+compared, GUOQ included. Every reported output is verified.
+\end{abstract}
+
+\begin{IEEEkeywords}
+quantum circuit optimization, peephole optimization, Clifford group, Clifford+T, exact synthesis, noise-aware compilation
+\end{IEEEkeywords}
+
+%=====================================================================
+\section{Introduction}
+
+Compiling a circuit into a device's native gates leaves redundancy, and on noisy hardware every gate costs fidelity.
+Rosenhahn, Osborne and Hirche~\cite{rosenhahn2025} showed that a simple, gate-set-agnostic idea already shortens circuits
+beyond Qiskit~\cite{qiskit2024}: a window of a few gates is replaced by a shorter equivalent word looked up in an enumerated
+database of small circuits. The idea belongs to the family of database-driven and peephole
+optimisers~\cite{prasad2006,golubitsky2012,nam2018,iten2022,bravyi2021templates,quartz,queso,quarl,guoq}, but needs no
+hand-written or generated rules.
+
+This paper takes the approach from a proof of concept to an optimiser for real devices, and supplies the theory and ground
+truth needed to judge it. We separate a \emph{general optimiser}, which uses no structure of the gate set, from \emph{exact
+ground truth}, which does and is used only for evaluation. Our contributions are:
+\begin{enumerate}
+\item \emph{Foundation.} Equivalence notions are group actions, database keys are canonical orbit representatives, and
+  soundness and an additive error bound follow (Sec.~\ref{sec:framework}).
+\item \emph{Optimiser.} Exact rewriting including global phase, calibrated costs, continuous angles, connectivity-aware
+  convex windows, layout-aware relocation and replay certificates (Sec.~\ref{sec:engine}).
+\item \emph{Theory and certified ground truth.} An exactness threshold and cascade, counting and per-circuit lower bounds,
+  the complete distance table of the 3-qubit Clifford group and exact two-qubit Clifford+T distances
+  (Secs.~\ref{sec:theory}--\ref{sec:exact}).
+\item \emph{Evaluation} against proven optima, on \HwCompared\ algorithm circuits for IBM Heron and trapped ions, on circuits
+  of up to \LargeHeronMaxQubits\ qubits, at the logical level and on an IBM device, against Qiskit, TKET~\cite{tket2021},
+  BQSKit~\cite{bqskit}, VOQC~\cite{voqc}, QUESO~\cite{queso} and GUOQ~\cite{guoq} (Sec.~\ref{sec:exp}).
+\end{enumerate}
+The implementation, \qcr, and every script and raw result are available at \url{https://github.com/arnavk23/qcr}.
+
+\paragraph*{Related work}
+Rule-based optimisers with continuous parameters~\cite{nam2018,voqc}, template matching~\cite{iten2022,bravyi2021templates}
+and superoptimisers that turn enumerated equivalent pairs into rewrite rules~\cite{quartz,queso,quarl} are standard. GUOQ~\cite{guoq}
+interleaves QUESO's rules with numerical resynthesis in a randomised search and is exact only without resynthesis.
+Resynthesis compilers such as BQSKit~\cite{bqskit} re-synthesise blocks numerically~\cite{qsearch,leap}, exact only up to a
+tolerance. The method of~\cite{rosenhahn2025} stores optimal words directly; we keep this and change what is stored
+(canonical orbit keys), where it is applied (convex windows on coupled qubits) and what is optimised (calibrated cost).
+Clifford circuits are described by stabiliser tableaux~\cite{aaronson2004} and are known optimally up to six
+qubits~\cite{bravyi2022six}; Clifford+T unitaries are those over $\mathbb Z[1/\sqrt2,i]$~\cite{giles2013}, and meet in the
+middle gives optimal small circuits~\cite{amy2013mitm,gosset2014}. We use these to certify optimal lengths over native hardware
+alphabets, in the spirit of known-optimal benchmarks for mapping~\cite{tan2021queko}. Noise-adaptive
+mapping~\cite{murali2019,tannu2019} and Qiskit's VF2 layout~\cite{cordella2004} choose placements before rewriting; we
+score them after it.
+
+%=====================================================================
+\section{Framework}\label{sec:framework}
+
+\begin{definition}[Device and cost]\label{def:device}
+A device $\mathcal D=(Q,E,\Gamma_1,\Gamma_2,e)$ has qubits $Q$, a coupling graph $E$, native one- and two-qubit gates
+$\Gamma_1,\Gamma_2$ (the latter on pairs in $E$), and error rates $e(\gamma)$ of gates and $e_{\rm m}(q)$ of measurements. A
+circuit is a word $u=\gamma_1\cdots\gamma_L$, $\ev(u)=\gamma_L\cdots\gamma_1$, with additive cost $c(u)=\sum_ic(\gamma_i)$, e.g.
+\begin{equation}\label{eq:costs}
+c_{\rm count}\equiv1,\quad c_{w2}=\begin{cases}10&\Gamma_2\\1&\Gamma_1\end{cases},\quad
+c_{\rm cal}(\gamma)=-\log\bigl(1-e(\gamma)\bigr).
+\end{equation}
+\end{definition}
+
+$c_{\rm cal}$ is the negative logarithm of the estimated success probability (ESP)~\cite{nishio2020},
+$\mathrm{ESP}(u)=\prod_i(1-e(\gamma_i))\prod_{q}(1-e_{\rm m}(q))$ over measured $q$. \emph{IBM Heron} has $\RZ(\theta)$
+(virtual), $\SX$, $X$ and $\CZ$ on a heavy-hex graph with calibrated errors (FakeTorino, 133 qubits). The \emph{trapped-ion}
+model has all-to-all $\RX,\RY,\RZ(\theta)$ and $\RXX(\theta)$~\cite{molmer1999} with errors $3\cdot10^{-5}$ and $10^{-3}$.
+
+\begin{definition}[Convex window]\label{def:convex}
+In the DAG of $u$ ($i\to j$ if $i<j$ and $\gamma_i,\gamma_j$ share a qubit), a vertex set $S$ is convex if every path between
+vertices of $S$ stays in $S$. A window is a convex $S$ on at most three wires that induce a connected subgraph of $E$.
+\end{definition}
+
+Convex sets are exactly the factors of words equal up to swapping commuting gates~\cite{cartier1969,diekert1995}, so a convex
+window can be made contiguous without changing $\ev(u)$; we enumerate them directly instead of by random
+shuffles~\cite{rosenhahn2025}.
+
+\begin{definition}[Equivalence notion]\label{def:equiv}
+An equivalence notion on $k$ qubits is a group $H$ acting on $U(2^k)$, with $U\sim_HV$ iff $V\in H\cdot U$. A canonical key
+$\kappa_H$ satisfies $\kappa_H(U)=\kappa_H(V)\iff U\sim_HV$.
+\end{definition}
+
+All notions we use are of this form (Table~\ref{tab:actions}), and they compose. A database stores a cheapest word per
+key, so one lookup finds every member of an orbit. Only exact equality including phase stays sound when the circuit is later
+controlled.
+
+\begin{table}[t]
+\caption{Equivalence notions as group actions.}\label{tab:actions}
+\centering\footnotesize\setlength{\tabcolsep}{2pt}
+\begin{tabular}{llll}
+\toprule
+notion & $U\sim V$ iff & group $H$ & key $\kappa_H(U)$\\
+\midrule
+exact & $V=U$ & trivial & $U$\\
+up to phase & $V=e^{i\varphi}U$ & $U(1)$ & phase-normalised $U$\\
+input-aware & $V|0\rangle=e^{i\varphi}U|0\rangle$ & stab.\ of $|0\rangle$ & normalised $U|0\rangle$\\
+output-aware & $V=DU$, $D$ diag. & diagonal unitaries & rows normalised\\
+symmetry & $V=PUP^\dagger$ & graph automorph. & min.\ over orbit\\
+approximate & $\op{U-V}\le\varepsilon$ & (tolerance) & exact key, checked\\
+\botrule
+\end{tabular}
+\end{table}
+
+\begin{proposition}[Soundness and error]\label{prop:sound}
+For the program ``prepare $|0^n\rangle$, apply $\ev(u)$, measure'', input-aware rewrites of windows with no earlier gate on
+their wires, and output-aware rewrites of windows with no later gate, preserve the output distribution, also in sequence. If
+rewrites replace $S_t$ by $v_t$ with $\op{\ev(v_t)-\ev(S_t)}\le\varepsilon_t$, then
+$\op{\ev(u')-\ev(u)}\le\sum_t\varepsilon_t$.
+\end{proposition}
+
+For a finite alphabet $\Gamma$ modulo phase let $G=\langle\Gamma\rangle$, $|g|$ the length of a shortest word, $B(r)$ and
+$S(r)$ the ball and sphere of the Cayley graph $\Cay(G,\Gamma)$ and $D$ its diameter. A word is $(w,r)$-\emph{reduced} if no
+word equal to it up to commutations has a factor of length $\le w$ with a cheaper equivalent of length $\le r$.
+
+%=====================================================================
+\section{The optimiser}\label{sec:engine}
+
+\paragraph*{Selection} For each window $S$ grown from each position, let $v(S)$ be the cheapest replacement found. A sweep
+applies $S^\star=\arg\max_S\,c(S)-c(v(S))$ while the gain is positive; sweeps alternate with random exact-commutation
+shuffles until $p$ shuffles in a row bring no gain. Every step lowers $c$, so the output never costs more than the input.
+
+\paragraph*{Databases} Per device we fix a grid of native gates on a three-qubit local topology: $\RZ\in\{\pm\frac\pi4,
+\pm\frac\pi2,\pi\}$, $\SX$, $X$, $\CZ$ on a line for Heron (23 local gates); $\RX,\RY,\RZ$ on the same angles and
+$\RXX(\pm\frac\pi4,\pm\frac\pi2)$ on all pairs for ions (57). Words are enumerated breadth first and each new class is stored
+under a 64-bit hash of its canonical key minimised over chip automorphisms; every hit is re-checked numerically. If a key is
+not stored, meet in the middle searches $A\in B(2)$ with $\ev(S)A^{-1}$ stored. The databases are not told that any group is
+finite or Clifford.
+
+\paragraph*{Continuous angles and phase} Windows on at most two coupled wires are also resynthesised analytically (KAK with the
+minimal number of $\CZ$~\cite{vatan2004}; Weyl chamber with one $\RXX(\theta)$ per non-zero coefficient~\cite{zhang2003};
+Euler angles). Inside windows the optimiser matches up to phase and records each phase; at the end the total is repaired with
+the cheapest exact gadget, e.g.\ $\RXX(\theta\pm\pi)\RX(\pi)^{\otimes2}=\pm i\,\RXX(\theta)$ on ions. The output equals the
+input including global phase.
+
+\paragraph*{Replay certificates} Statevector checks end near 25 qubits and the decision-diagram checker~\cite{qcec} returned no
+result on routed 23-qubit adders, so the optimiser logs every accepted step: swaps of adjacent gates $\gamma,\gamma'$ and
+replacements of a factor $s$ by $v$ with a scalar $\lambda_t$. An independent checker accepts if
+$\op{[\gamma,\gamma']}\le\delta_t$, $\op{\ev(v)-\lambda_t\ev(s)}\le\delta_t$ and $|\prod_t\lambda_t-1|\le\delta_0$, using only
+matrices on each step's wires; then $\op{\ev(u')-\ev(u)}\le\delta_0+\sum_t\delta_t+O(\delta^2)$. It shares no databases with
+the optimiser, and its cost grows with the number of steps, not the width.
+
+\paragraph*{Relocation} Rewriting cannot change where a circuit runs. For a routed circuit $u$ with interaction graph $I(u)$,
+any injective $\phi$ mapping edges of $I(u)$ to edges of $E$ gives an exactly equivalent relabelled circuit $u^\phi$; we choose
+$\phi^\star=\arg\max_\phi\mathrm{ESP}(u^\phi)$ by VF2~\cite{cordella2004} anchored at every qubit. \emph{Joint layout selection}
+optimises and relocates several Qiskit layouts and keeps the cheapest, since the best layout before optimisation need not be
+the best after it.
+
+%=====================================================================
+\section{Theory for discrete gate sets}\label{sec:theory}
+
+We use the alphabets of~\cite{rosenhahn2025}, $\Gamma_{\rm ion}=\{\RX,\RY,\RZ(\pm\frac\pi2),\RXX(\pm\frac\pi2)\}$ and
+$\Gamma_{\rm ibm}=\{\RX,\RZ(\pm\frac\pi2),\CZ\}$ modulo phase. They generate $\Cl_n/U(1)$, and the compute graph of depth $d$
+of~\cite{rosenhahn2025} is the ball $B(d)$ of its Cayley graph. Remaining proofs are in the extended version.
+
+\begin{theorem}[Exactness threshold]\label{thm:exact}
+If $G$ is finite with diameter $D$, $w\ge D+1$ and $r\ge D$, every $(w,r)$-reduced word is a geodesic.
+\end{theorem}
+
+\begin{proof}
+Let $u$ be $(w,r)$-reduced. If $|u|>D$, its first $D+1$ letters form a factor $f$ with $|\ev(f)|\le D\le r$ and
+$|f|=D+1\le w$, so the rule $f\to v$ with $v$ a geodesic of $\ev(f)$ applies, a contradiction. Hence $|u|\le D<w$ and $u$ is
+itself a factor of length at most $w$; if it were not a geodesic, the rule $u\to v$ with $v$ a geodesic would apply.
+\end{proof}
+
+\begin{proposition}[Cascade]\label{prop:cascade}
+Let $\ell(w)$ be the fixed-point length of an exhaustive optimiser with windows $w$ and unbounded database. If the current
+length is ever at most $w$, the next sweep returns a geodesic, so the relevant window is $w^\star=\min\{w\mid\ell(w)\le w\}$.
+\end{proposition}
+
+For 3 qubits we measure $w^\star\approx\WStarIon$ (ion) and $\WStarIbm$ (IBM-style), far below $D+1=\DiamIonThreePlusOne$.
+Random benchmark circuits mix quickly on the Cayley graph, so a 300-gate random 3-qubit circuit has a constant expected
+optimum, \MeanIonThree\ (ion) and \MeanIbmThree\ (IBM-style) gates, for all lengths $\gtrsim\MixLThree$.
+
+\begin{proposition}[Counting bound]\label{prop:count}
+For $g$ uniform in $G$, $\Pr[|g|\le d]\le|B(d)|/|G|$ and $\mathbb E|g|=\sum_d\Pr[|g|>d]$, so exact sphere sizes give lower
+bounds on the mean optimum that hold for every optimiser.
+\end{proposition}
+
+At $n=4$ ($|G|=1.21\times10^{13}$) spheres to depth 6 give $\mathbb E|g|\ge\LBFourIon$ (ion) and $\ge\LBFourIbm$ (IBM-style).
+Per circuit, meet in the middle with stored balls of radius $R_1$ around the identity and $R_2$ around $g$, plus one streamed
+layer, gives $|g|$ exactly if $|g|\le R_1+R_2+1$ and certifies $|g|\ge R_1+R_2+2$ otherwise. It agrees with the Cayley tables on
+all 40 three-qubit circuits. On the first \FourExIonN\ 4-qubit benchmark circuits per alphabet it proves one optimum each
+(\FourExIonMin\ and \FourExIbmMin\ gates) and bounds the rest by $\ge\FourExIonBound$ (ion) and $\ge\FourExIbmBound$ (IBM-style),
+averages \FourExIonLBAll\ and \FourExIbmLBAll\ against the counting bounds.
+
+%=====================================================================
+\section{Certified ground truth}\label{sec:exact}
+
+\paragraph*{The three-qubit Clifford group} A Clifford modulo phase is fixed by its signed tableau~\cite{aaronson2004}; for
+$n\le3$ it fits in one 64-bit word, gates act by lookup tables and a breadth-first level is a vectorised gather. Enumerating
+all $92{,}897{,}280$ elements takes \BFSMinutes\ minutes and about 6\,GB per alphabet and gives the exact distance of every
+element (diameter \DiamIonThree\ for ion and \DiamIbmThree\ for IBM-style, mean \MeanIonThree\ and \MeanIbmThree).
+
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{figs/fig_growth.pdf}
+\caption{(a) Sphere sizes $|S(d)|$ of the exact Cayley graphs used as ground truth; the shaded band is the database radius
+of~\cite{rosenhahn2025}, and the Clifford+T spheres keep growing since that group is infinite. (b) New classes per depth in
+the general optimiser's databases.}\label{fig:growth}
+\end{figure}
+
+\paragraph*{Two-qubit Clifford+T} With angles in $\{\pm\frac\pi4,\pm\frac\pi2,\pi\}$ the two-qubit ion alphabet (34 gates)
+is universal. Up to phase every generator, and so every circuit, has entries in $\Dw=\mathbb Z[1/\sqrt2,\omega]$,
+$\omega=e^{i\pi/4}$~\cite{giles2013}. We store $U=M/\sqrt2^{\,k}$ exactly with $M$ over $\Zw$ and normalise phase exactly by
+multiplying with the conjugate of the first non-zero entry and reducing $k$, which gives a unique canonical form per
+projective class. A ball of radius $\CTRadius$ (\CTBallSize\ elements, collision-free by construction) and meet in the middle
+certify optimal lengths up to \CTCertified\ and lower bounds beyond.
+
+\paragraph*{Planted benchmarks} Long circuits exceed any certifiable radius, so we plant the optimum: starting from a core $c$
+with certified $|\ev(c)|=|c|$, we repeatedly replace a window $W$ by $rs$, with $r$ random and $s$ an exact geodesic of
+$\ev(W)\ev(r)^{-1}$. The unitary, and hence the optimum $|c|$, is unchanged, while overlapping windows make the planted
+structure non-local.
+
+%=====================================================================
+\section{Experiments}\label{sec:exp}
+
+Count ratios are ratios of sums and ESP ratios geometric means, relative to Qiskit level 3 (L3) unless stated otherwise.
+Every output is checked against its input: exact mode by $\op{(U-V)\psi}$ on random states (maximum $\IonMaxExactErr$),
+Clifford+T by exact equality over $\Dw$, large circuits by replay certificates (and by statevector up to 24 qubits), and
+logical-level outputs of every tool up to phase by statevector or~\cite{qcec}. Every output is also checked to be native and
+to use only coupled pairs. All outputs pass.
+
+\subsection{Discrete benchmarks against ground truth}
+
+We run the general optimiser with the semantics of~\cite{rosenhahn2025} (up to phase, gate count, $\pm\frac\pi2$ alphabets,
+all-to-all) on their settings and seeds: Tables~III/IV (3 qubits, 300 gates, 20 circuits each), their 4-qubit statistics (100
+circuits) and Table~V (15 qubits, 500 gates). ``Orig.'' is their database method, run from the released code.
+
+\begin{table}[t]
+\caption{Mean gate counts on the discrete benchmarks of~\cite{rosenhahn2025}. $^*$First 30 circuits. Cliff.\ CW uses exact
+Clifford tables, which the general optimiser does not. Optimum is proven, or a certified lower bound ($\ge$). \#opt.\ counts
+circuits where the general optimiser is optimal.}\label{tab:paperbench}
+\centering\footnotesize\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{lcccccc}
+\toprule
+setting & Qiskit & orig. & Cliff.\ CW & general & optimum & \#opt.\\
+\midrule
+3q ion & \QThreeIon & \TThreePaper & -- & \TThreeGen & \TThreeOpt & \TThreeAtOpt/20\\
+3q IBM-style & \QThreeIbm & \TFourPaper & -- & \TFourGen & \TFourOpt & \TFourAtOpt/20\\
+4q ion & \QFourIon$^*$ & \NjpIonPaper$^*$ & \NjpIonCliff & \NjpIonGen & $\ge$\LBFourIon & --\\
+4q IBM-style & \QFourIbm$^*$ & \NjpIbmPaper$^*$ & \NjpIbmCliff & \NjpIbmGen & $\ge$\LBFourIbm & --\\
+15q IBM-style & \TFiveLThree & \TFivePaper & \TFiveCliff & \TFiveGen & -- & --\\
+\botrule
+\end{tabular}
+\end{table}
+
+Without knowing that the group is finite or Clifford, the general optimiser is within 0.4 gates of the proven optimum on
+average and optimal on 35 of 40 three-qubit circuits, where the original method is $4.5\times$ and $3.0\times$ above it
+(Table~\ref{tab:paperbench}). The gap is set by the window and database radius (Fig.~\ref{fig:window}): at window 8, raising the radius from 5 to
+$\infty$ lowers the mean excess from 46 to 18 gates, and for windows $\ge12$ and radius $\ge8$ it is at most 2, as
+Theorem~\ref{thm:exact} predicts. At four qubits the general optimiser matches the Clifford-specific one but stays about
+$3\times$ above the per-circuit lower bounds (\FourExIonGenOnExact\ and \FourExIbmGenOnExact\ gates on the two circuits with a
+proven optimum), so the remaining gap is real. At 15 qubits all methods lie within 4\% of one another.
+
+\begin{figure*}[t]
+\centering\includegraphics[width=0.8\textwidth]{figs/fig_window_grid.pdf}
+\caption{Where the gap to the optimum comes from (3 qubits, exact Clifford tables). (a) Fixed-point length of the
+exact-window optimiser against window length $w$, with the cascade near $w^\star$. (b) Mean excess over the optimum by window
+$w$ and database radius $r$ (ion); the operating point $(8,5)$ of~\cite{rosenhahn2025} is outlined.}\label{fig:window}
+\end{figure*}
+
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{figs/fig_cliffordt.pdf}
+\caption{Two-qubit Clifford+T. (a) Random words, mean output length over circuits with certified optimum. (b) Planted
+circuits, a core of the stated length hidden in 60 or 120 gates.}\label{fig:ct}
+\end{figure}
+
+\paragraph*{Clifford+T} Over the two-qubit Clifford+T alphabet (Fig.~\ref{fig:ct}) the general optimiser is optimal on
+\CTRandGenAtOpt\ random words with certified optimum and the original method on \CTRandOrigAtOpt. On \CTPlantN\ planted
+circuits (mean input \CTPlantInputMean, mean optimum \CTPlantOptMean) it reaches the optimum on \CTPlantGenAtOpt/\CTPlantN\
+(mean \CTPlantGenMean), the original method on \CTPlantOrigAtOpt/\CTPlantN\ (mean \CTPlantOrigMean), and Qiskit returns
+\CTPlantQiskitMean\ gates in its continuous alphabet. All outputs are exactly equal to their inputs over $\Dw$.
+
+\subsection{Algorithms on hardware models}
+
+\HwCircuits\ circuits of 2--\HeronMaxQubits\ qubits and up to \HeronMaxInput\ gates from Nam/VOQC arithmetic~\cite{nam2018},
+QASMBench~\cite{qasmbench}, QFT, QAOA, Trotter steps, EfficientSU2, a Steane encoder and random circuits are compiled by
+Qiskit at levels 1 and 3. TKET and BQSKit~\cite{bqskit} (blocks of up to three qubits, $10^{-8}$) start from level 1.
+
+\begin{table*}[t]
+\caption{Ratios relative to Qiskit level 3 (\HwCompared\ circuits per device). BQSKit outputs are approximate. The last row
+applies our optimiser to a BQSKit level-3 output.}\label{tab:hw}
+\centering\footnotesize\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lccc c ccc}
+\toprule
+& \multicolumn{3}{c}{IBM Heron} && \multicolumn{3}{c}{trapped ion}\\\cmidrule{2-4}\cmidrule{6-8}
+pipeline & 2q & all & ESP && 2q & all & ESP\\
+\midrule
+\HwRows
+\botrule
+\end{tabular}
+\end{table*}
+
+Stacked on level 3 the optimiser never adds a two-qubit gate and never lowers ESP (Table~\ref{tab:hw}). On Heron it removes
+13\% of all gates, mostly $\SX/X$ pulses and virtual $\RZ$; on ions the total can rise because $c_{\rm cal}$ trades pulses for
+virtual $\RZ$. From level 1 it beats level 3 on Heron in all gates. BQSKit uses fewer two-qubit gates than ours on
+\HeronBqFewerTwoqThanOursLOne\ of \HwCompared\ Heron circuits, but \HeronBqAllOverOurs\ times as many gates in total and is only
+approximate. The two combine: on BQSKit's output our optimiser removes a further \HeronStackAllSaved\ of the gates without
+adding a two-qubit gate. Over \SeedN\ transpiler seeds the Heron gate ratio on level 3 is $\times$\SeedHeronLThreeAllMean\
+$\pm$\,\SeedHeronLThreeAllSd. Optimiser seeds change the total by at most \SeedHeronOptSpread.
+
+\paragraph*{Components and objective} Table~\ref{tab:ablation} changes one component at a time. The window length matters
+most ($w=8$ saves \AblationWEightSaved, $w=4$ \AblationWFourSaved), then the database (none: \AblationNoDbSaved) and analytic
+resynthesis (\AblationNoResynthSaved\ without it), the same parameters that set the gap in Fig.~\ref{fig:window}. Counting
+gates instead of $c_{\rm cal}$ saves as many gates but raises ESP only by \AblationHeronCountEsp\ instead of
+\AblationHeronCalEsp. In exact density-matrix simulation of the \HeronTvdCircuits\ circuits with at most eight active qubits,
+the noisy TVD with $c_{\rm cal}$ is \HeronTvdCal\ on Heron against \HeronTvdLThree\ for level 3 (\HeronCalBeatsLThree\ circuits
+better) and at least as good as with $c_{\rm count}$ (\HeronTvdCount) and $c_{w2}$ (\HeronTvdWTwo).
+
+\begin{table}[t]
+\caption{Ablation on the hardware suite (\AblationCircuits\ circuits per device), ratios relative to Qiskit level 3; each
+row changes one component.}\label{tab:ablation}
+\centering\footnotesize\setlength{\tabcolsep}{1.2pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lccc c cc c cc}
+\toprule
+& \multicolumn{3}{c}{Heron, from L3} && \multicolumn{2}{c}{Heron, L1} && \multicolumn{2}{c}{ion, L1}\\
+\cmidrule{2-4}\cmidrule{6-7}\cmidrule{9-10}
+variant & saved & 2q & ESP && all & 2q && all & 2q\\
+\midrule
+\AblationRows
+\botrule
+\end{tabular}}
+\end{table}
+
+\paragraph*{Layout} On \LayN\ Heron circuits, with readout errors included (Table~\ref{tab:layout}), Qiskit's noise-aware
+layout raises ESP by $1/$\LayEspLThree\ over the coupling-map-only layout, relocation after rewriting adds $\times$\LayEspRel\
+and joint layout selection $\times$\LayEspJoint, with lower noisy TVD than the noise-aware baseline on
+\LayJointBeatsNA/\LayTvdN\ circuits. Joint selection chose a noise-aware candidate in only \LayJointNAShare\ of the circuits,
+so the best final layout is often not the one ranked best before optimisation.
+
+\begin{table}[t]
+\caption{Layout-aware rewriting on Heron. ESP includes readout; ratios relative to Qiskit's noise-aware level 3; TVD is the
+mean exact noisy TVD (\LayTvdN\ circuits).}\label{tab:layout}
+\centering\footnotesize\setlength{\tabcolsep}{2pt}
+\begin{tabular}{lccc}
+\toprule
+pipeline & ESP & 2q (sum) & TVD\\
+\midrule
+L3, coupling map only & $\times$\LayEspLThree & \LayTwoqLThree & \LayTvdLThree\\
+L3, noise-aware & $\times$1.00 & \LayTwoqNA & \LayTvdNA\\
+noise-aware + \qcr & $\times$\LayEspNAOurs & \LayTwoqNAOurs & \LayTvdNAOurs\\
+\quad + relocation & $\times$\LayEspRel & \LayTwoqRel & \LayTvdRel\\
+joint selection (\qcr) & $\times$\LayEspJoint & \LayTwoqJoint & \LayTvdJoint\\
+\botrule
+\end{tabular}
+\end{table}
+
+\subsection{Large circuits and scaling}
+
+\LargeCircuits\ Nam/VOQC circuits~\cite{nam2018} of 14 to 100 qubits are compiled for the 133-qubit Heron and an all-to-all
+ion model; \LargeHeronN\ Heron circuits of \LargeHeronMinQubits--\LargeHeronMaxQubits\ qubits and \LargeIonN\ ion circuits
+with up to \LargeHeronMaxInput\ gates remain after excluding product-formula circuits and unchecked certificates.
+
+\begin{table*}[t]
+\caption{Large circuits, ratios relative to Qiskit level 3 (\LargeHeronN\ Heron, \LargeIonN\ ion circuits). ESP over
+circuits with level-3 ESP $\ge\LargeEspMin$. Every output of ours has an accepted replay certificate.}\label{tab:large}
+\centering\footnotesize\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lccc c ccc}
+\toprule
+& \multicolumn{3}{c}{IBM Heron} && \multicolumn{3}{c}{trapped ion}\\\cmidrule{2-4}\cmidrule{6-8}
+pipeline & 2q & all & ESP && 2q & all & ESP\\
+\midrule
+\LargeRows
+\botrule
+\end{tabular}
+\end{table*}
+
+Stacked on level 3 the optimiser removes \LargeHeronFromLThreeAllSaved\ of all gates and \LargeHeronFromLThreeTwoqSaved\ of the
+two-qubit gates on Heron, never adds a two-qubit gate and raises ESP by $\times$\LargeHeronFromLThreeEsp\
+(Table~\ref{tab:large}). From level 1 it has fewer gates than level 3 on every Heron circuit but sometimes more two-qubit gates,
+since at this scale layout and routing dominate. \LargeCertOk\ of \LargeOutputs\ certificates were accepted, each with up to
+\LargeCertMaxSteps\ steps and at most \LargeCertMaxSec\,s to check.
+
+\begin{figure*}[t]
+\centering\includegraphics[width=0.85\textwidth]{figs/fig_scaling.pdf}
+\caption{Run-time scaling. (a) Database build time against stored classes, one point per depth. (b) Optimiser time per circuit
+against input length (Qiskit level~1), with power-law fits. (c) Fraction of input gates removed.}\label{fig:scaling}
+\end{figure*}
+
+Database build time grows about linearly with size (exponent \ScDbSlope, Fig.~\ref{fig:scaling}); a depth multiplies the
+classes by \ScDbHeronSizeGrowth\ on Heron's line windows and \ScDbIonSizeGrowth\ on the ion's three-qubit windows. Optimiser time
+grows as $L^{\ScOptHeronSlope}$ (Heron) and $L^{\ScOptIonSlope}$ (ion) up to \ScLargeMaxGates\ gates, and the fraction of
+gates removed changes little with size (\ScSavedHeronHw\ vs.\ \ScSavedHeronLarge\ on Heron). Run time in single-threaded
+Python, up to \LargeHeronMaxSec\,h per large circuit, is the main cost of the method at scale.
+
+\subsection{Logical level}
+
+On the Nam gate set $\{H,X,\RZ,\CNOT\}$, all-to-all, with gate count as objective, every tool starts from the decompositions
+distributed with QUESO for \LogicalCircuits\ circuits of~\cite{nam2018}. VOQC~\cite{voqc} runs its full pass sequence, QUESO
+and GUOQ~\cite{guoq} get five minutes per circuit, GUOQ once with numerical resynthesis and once with rules only (exact).
+All \LogicalOutputs\ outputs are equal to their inputs up to phase.
+
+\begin{table}[t]
+\caption{Logical level, Nam gate set, summed over \LogicalCircuits\ circuits, change relative to the input. ``Best'' counts
+circuits where a single tool is best or tied.}\label{tab:logical}
+\centering\footnotesize\setlength{\tabcolsep}{2pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+tool & gates & change & CNOT & change & best\\
+\midrule
+\LogicalRows
+\botrule
+\end{tabular}}
+\end{table}
+
+VOQC and GUOQ remove \LogicalVoqcSaved\ and \LogicalGuoqSaved\ of the gates; ours alone removes \LogicalOursSaved, ahead of
+QUESO, Qiskit and TKET but behind GUOQ on \LogicalGuoqBeatsOurs\ circuits (Table~\ref{tab:logical}). VOQC merges rotations
+arbitrarily far apart, while our windows see three qubits but find rewrites VOQC does not. Run on VOQC's output, our optimiser
+improves \LogicalVoqcOursBeatsVoqc\ of \LogicalCircuits\ circuits and gives the best result overall, \LogicalVoqcOursSaved\
+fewer gates than the input, ahead of GUOQ on \LogicalVoqcOursBeatsGuoq\ circuits (behind on \LogicalGuoqBeatsVoqcOurs).
+
+\subsection{Real hardware}
+
+We ran \HwRealN\ circuits of \HwRealMinQ--\HwRealMaxQ\ qubits with a deterministic ideal output on \HwRealBackend\ (IBM Heron
+r2), compiled by level 3, level 3 plus ours, and level 1 plus ours, in \HwRealRepeats\ jobs of \HwRealShots\ shots with the
+circuit order shuffled per job. The geometric-mean ratio of success probabilities to level 3 is \HwRealLThreeRatio\ for level 3
+plus ours (better on \HwRealLThreeWins/\HwRealN) and \HwRealLOneRatio\ from level 1, against \HwDryLThreeRatio\ predicted by
+the noise model. On these small circuits ours removes \HwRealAllSaved\ of the gates but rarely a two-qubit gate, and the effect
+is below the spread between jobs (Fig.~\ref{fig:hwreal}).
+
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{figs/fig_hw_real.pdf}
+\caption{\HwRealBackend: success-probability ratio to Qiskit level 3 per circuit, mean and one standard deviation over
+\HwRealRepeats\ jobs, sorted by level-3 gate count.}\label{fig:hwreal}
+\end{figure}
+
+%=====================================================================
+\section{Discussion and conclusion}\label{sec:discussion}
+
+For discrete alphabets, local rewriting is rewriting on a Cayley graph, and its quality is governed by the database radius
+and window (Theorem~\ref{thm:exact}, Proposition~\ref{prop:cascade}); large hashed databases and convex windows close almost
+all of the gap at three qubits without using the group structure. Resynthesis (BQSKit) and rotation merging (VOQC) reach
+structure that stored rewrites on three-qubit windows cannot, while exact local rewriting keeps the unitary including phase
+and removes what they leave, so a practical pipeline runs a global pass first and exact rewriting last.
+
+\emph{Limitations.} ESP and TVD come from calibration snapshots without idle errors or crosstalk, and the device run is small.
+Exactness including phase costs a few single-qubit gates. QUESO and GUOQ had five minutes per circuit and GUOQ ran only at the
+logical level; BQSKit covers only the smaller large circuits. Windows have at most three qubits and the code is single-threaded
+Python. Certified ground truth beyond Clifford covers two qubits and lengths up to \CTCertified, and at four qubits mostly
+lower bounds.
+
+Making ``equivalent'' precise as a group action turns local rewriting into an exact, hardware-aware optimiser with provable
+guarantees. Built without using the structure of any gate set, it reaches proven optima on discrete three-qubit benchmarks and
+planted Clifford+T circuits, improves Qiskit's level-3 output without adding two-qubit gates, scales to
+\LargeHeronMaxQubits\ qubits with independently checked certificates, and adds exact savings after BQSKit and VOQC. Exact
+ground truth is what makes such claims checkable.
+
+\section*{Acknowledgment}
+We thank the authors of~\cite{rosenhahn2025} for publishing their code, and the developers of Qiskit, TKET, BQSKit, VOQC,
+QUESO, GUOQ and QASMBench.
+
+\bibliographystyle{IEEEtran}
+\bibliography{../paper/refs}
+
+\end{document}
