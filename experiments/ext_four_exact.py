@@ -254,6 +254,27 @@ def run(kinds, n_circ=20, procs=2):
         del _S[(kind, 4, R1)]
 
 
+DEEP = {"nisq": (7, 8)}  # one more streamed layer: certifies |g| <= 16; ~750 s and ~6.2 GB per circuit, so one worker
+
+
+def deepen(kind):
+    """Re-run, at DEEP radii, every circuit of ext_four_exact.jsonl that only got a lower bound. Results go to
+    ext_four_exact_deep.jsonl (resumable) and supersede the shallow row in make_four_exact_assets.py."""
+    R1, R2 = DEEP[kind]
+    out = RESULTS / "ext_four_exact_deep.jsonl"
+    done = {(r["kind"], r["seed"]) for r in map(json.loads, open(out))} if out.exists() else set()
+    todo = [r["seed"] for r in map(json.loads, open(RESULTS / "ext_four_exact.jsonl"))
+            if r["kind"] == kind and not r["exact"] and (kind, r["seed"]) not in done]  # fmt: skip
+    print(f"{kind} deep R1={R1} R2={R2}: {len(todo)} circuits to run", flush=True)
+    prepare(kind, 4, R1)
+    with open(out, "a") as f:
+        for s in sorted(todo):
+            r = job((kind, 4, s, R1, R2, True))
+            f.write(json.dumps(r) + "\n")
+            f.flush()
+            print(json.dumps({k: r[k] for k in r if k != "word"}), flush=True)
+
+
 if __name__ == "__main__":
     what = sys.argv[1]
     if what == "validate":
@@ -261,3 +282,5 @@ if __name__ == "__main__":
     elif what == "run":
         procs = int(next((a.split("=")[1] for a in sys.argv if a.startswith("--procs=")), 2))
         run([k for k in ("ion", "nisq") if k in sys.argv[2:]], procs=procs)
+    elif what == "deepen":
+        deepen(sys.argv[2])

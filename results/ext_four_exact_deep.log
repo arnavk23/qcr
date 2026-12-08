@@ -1,0 +1,27 @@
+nisq deep R1=7 R2=8: 18 circuits to run
+    ball depth 1: |S|=22 0s
+    ball depth 2: |S|=271 0s
+    ball depth 3: |S|=2,480 0s
+    ball depth 4: |S|=18,891 0s
+    ball depth 5: |S|=126,268 0s
+    ball depth 6: |S|=763,229 1s
+    ball depth 7: |S|=4,244,818 7s
+  B(7) for nisq, n=4: 5,155,980 elements, 11s
+{"kind": "nisq", "n": 4, "R1": 7, "R2": 8, "seconds": 686.5182631200005, "ball_g": 27087142, "exact": false, "lower_bound": 17, "seed": 1}
+{"kind": "nisq", "n": 4, "R1": 7, "R2": 8, "seconds": 757.0593856829946, "ball_g": 27087142, "exact": false, "lower_bound": 17, "seed": 2}
+{"kind": "nisq", "n": 4, "R1": 7, "R2": 8, "seconds": 830.3439943710036, "ball_g": 27087142, "exact": false, "lower_bound": 17, "seed": 3}
+{"kind": "nisq", "n": 4, "R1": 7, "R2": 8, "seconds": 544.9545198850028, "ball_g": 27087142, "exact": false, "lower_bound": 17, "seed": 4}
+{"kind": "nisq", "n": 4, "R1": 7, "R2": 8, "seconds": 514.7938426449982, "ball_g": 27087142, "exact": false, "lower_bound": 17, "seed": 5}
+{"kind": "nisq", "n": 4, "R1": 7, "R2": 8, "seconds": 514.6398225329976, "ball_g": 27087142, "exact": false, "lower_bound": 17, "seed": 6}
+{"kind": "nisq", "n": 4, "R1": 7, "R2": 8, "seconds": 510.6262022939991, "ball_g": 27087142, "exact": false, "lower_bound": 17, "seed": 7}
+{"kind": "nisq", "n": 4, "R1": 7, "R2": 8, "seconds": 513.799551201002, "ball_g": 27087142, "exact": false, "lower_bound": 17, "seed": 8}
+{"kind": "nisq", "n": 4, "R1": 7, "R2": 8, "seconds": 513.1333964989972, "ball_g": 27087142, "exact": false, "lower_bound": 17, "seed": 9}
+{"kind": "nisq", "n": 4, "R1": 7, "R2": 8, "seconds": 513.5277547009973, "ball_g": 27087142, "exact": false, "lower_bound": 17, "seed": 10}
+{"kind": "nisq", "n": 4, "R1": 7, "R2": 8, "seconds": 512.277100405001, "ball_g": 27087142, "exact": false, "lower_bound": 17, "seed": 11}
+{"kind": "nisq", "n": 4, "R1": 7, "R2": 8, "seconds": 511.9873915019998, "ball_g": 27087142, "exact": false, "lower_bound": 17, "seed": 12}
+{"kind": "nisq", "n": 4, "R1": 7, "R2": 8, "seconds": 508.9319526200052, "ball_g": 27087142, "exact": false, "lower_bound": 17, "seed": 14}
+{"kind": "nisq", "n": 4, "R1": 7, "R2": 8, "seconds": 509.54282833800244, "ball_g": 27087142, "exact": false, "lower_bound": 17, "seed": 15}
+{"kind": "nisq", "n": 4, "R1": 7, "R2": 8, "seconds": 509.24769739799376, "ball_g": 27087142, "exact": false, "lower_bound": 17, "seed": 16}
+{"kind": "nisq", "n": 4, "R1": 7, "R2": 8, "seconds": 509.2009964789977, "ball_g": 27087142, "exact": false, "lower_bound": 17, "seed": 17}
+{"kind": "nisq", "n": 4, "R1": 7, "R2": 8, "seconds": 511.9764779499965, "ball_g": 27087142, "exact": false, "lower_bound": 17, "seed": 18}
+{"kind": "nisq", "n": 4, "R1": 7, "R2": 8, "seconds": 551.3941430319974, "ball_g": 27087142, "exact": false, "lower_bound": 17, "seed": 19}

@@ -45,6 +45,7 @@
 \input{hw_real_numbers.tex}
 \input{fig_numbers.tex}
 \input{scaling_numbers.tex}
+\input{four_exact_numbers.tex}
 \newcommand{\cs}{0.95}% one scale for every circuit diagram, so gates print at the same size in every panel
 
 \raggedbottom
@@ -376,6 +377,21 @@ so exact sphere sizes up to depth $k$ give lower bounds on $\mathbb E|g|$ that h
 
 At $n=4$ ($|G|=1.21\times10^{13}$), exact spheres to depth 6 give $\mathbb E|g|\ge\LBFourIon$ (ion) and $\ge\LBFourIbm$
 (IBM-style).
+
+Individual circuits admit sharper certificates. A meet-in-the-middle search stores the ball $B(R_1)$ around the identity
+and the ball of radius $R_2$ around the target $g$, and streams one further layer around $g$. Since $\Gamma=\Gamma^{-1}$, a match
+gives $|g|$ exactly whenever $|g|\le R_1+R_2+1$, and no match certifies $|g|\ge R_1+R_2+2$. Hashed lookups are confirmed on the
+full tableau codes, and every optimal word is rebuilt and checked against the unitary. On all 40 three-qubit circuits the search
+agrees with the Cayley tables. We ran it on the first \FourExIonN\ journal circuits of each 4-qubit alphabet, with
+$(R_1,R_2)=(\FourExIonRadii)$ for ion and $(\FourExIbmRadii)$ for IBM-style, which take about \FourExIonSec\,s and
+\FourExIbmSec\,s per circuit and up to 6\,GB of memory. It proves the optimum of \FourExIonExact\ ion circuit
+(\FourExIonMin\ gates) and \FourExIbmExact\ IBM-style circuit (\FourExIbmMin\ gates). The other \FourExIonOpen\ and
+\FourExIbmOpen\ circuits need at least \FourExIonBound\ and \FourExIbmBound\ gates; raising the IBM-style reach from 15 to
+\FourExIbmReach\ settled no further circuit. The per-circuit bounds average \FourExIonLBAll\ and \FourExIbmLBAll, against the counting bounds
+\LBFourIon\ and \LBFourIbm, and the general optimiser is within a factor \FourExIonGenOverLB\ (ion) and
+\FourExIbmGenOverLB\ (IBM-style) of them on these circuits. On the two circuits with a proven optimum it uses
+\FourExIonGenOnExact\ and \FourExIbmGenOnExact\ gates, so at four qubits the remaining gap is real and not an artefact
+of weak bounds.
 
 %=====================================================================
 \section{Certified ground truth}\label{sec:exact}

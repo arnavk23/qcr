@@ -142,3 +142,14 @@ TODO when resuming:
    then `python3 make_four_exact_assets.py`, \input{four_exact_numbers.tex}, and write the result into
    Sec. "Lower bounds for every method" + Table paperbench (optimum column for the 4q rows).
 3. Commit (nothing committed yet; on main -> branch first).
+
+## Done 2026-12-08 -- referee items 2-4
+- GUOQ full run on the Nam logical suite (5 min/circuit, with and without resynthesis): 52/52 outputs verified
+  (first pass lost 18 rows to a missing `mqt.qcec`; installed 3.12 in user site-packages and re-ran them).
+  GUOQ -19.2% gates (VOQC -19.7%), VOQC+ours stays best (-25.3%, ahead of GUOQ on 21/26). Rows added to LogicalRows
+  (make_robust_assets.py); abstract, contributions, Sec. logical, limitation (iii) updated.
+- 4-qubit certificates: first 20 journal circuits per alphabet. Ion (6,6): 1 exact (13), 19 >= 14.
+  IBM-style (7,7): 1 exact (14); the other 19 re-run at (7,8) via `ext_four_exact.py deepen nisq`
+  (~500-800 s, 6.2 GB peak, one worker) -> all 19 >= 17. Ion one layer deeper would need ~15 GB+, not attempted.
+  Results in `results/ext_four_exact{,_deep}.jsonl`; `four_exact_numbers.tex` now \input; paragraph in
+  "Lower bounds for every method". Table paperbench optimum column still shows the counting bound over all 100 circuits.

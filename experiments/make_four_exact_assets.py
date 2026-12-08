@@ -13,8 +13,8 @@
 
 """Numbers for the 4-qubit exact optima (ext_four_exact.py) -> paper/four_exact_numbers.tex.
 
-Per alphabet: how many of the 100 NJP circuits have a certified exact optimum, their mean, the per-circuit lower bound
-(exact value, or R1 + R2 + 2 when no match was found) averaged over all 100, and the general and Clifford-specific
+Per alphabet: how many of the NJP circuits run have a certified exact optimum, their mean, the per-circuit lower bound
+(exact value, or R1 + R2 + 2 when no match was found) averaged over all of them, and the general and Clifford-specific
 optimisers measured against it on the same circuits.
 """
 
@@ -41,6 +41,10 @@ def tot(c):
 rows = {}
 for r in map(json.loads, open(RESULTS / "ext_four_exact.jsonl")):
     rows[(r["kind"], r["seed"])] = r
+deep = RESULTS / "ext_four_exact_deep.jsonl"  # deeper re-runs (ext_four_exact.py deepen) supersede the first pass
+if deep.exists():
+    for r in map(json.loads, open(deep)):
+        rows[(r["kind"], r["seed"])] = r
 gen = {
     (r["cfg"].split("_")[1], r["seed"]): tot(r["general"])
     for r in json.load(open(RESULTS / "general_paper_bench_T3_T4_NJP_ion_NJP_nisq_T5.json"))
@@ -57,8 +61,11 @@ for kind, nm in (("ion", "Ion"), ("nisq", "Ibm")):
     lb = [r["opt"] if r["exact"] else r["lower_bound"] for r in R]
     cmd(f"FourEx{nm}N", len(R))
     cmd(f"FourEx{nm}Exact", len(ex))
-    cmd(f"FourEx{nm}Reach", R[0]["R1"] + R[0]["R2"] + 1)
-    cmd(f"FourEx{nm}Radii", f"{R[0]['R1']},{R[0]['R2']}")
+    deepest = max(R, key=lambda r: r["R1"] + r["R2"])
+    cmd(f"FourEx{nm}Reach", deepest["R1"] + deepest["R2"] + 1)
+    cmd(f"FourEx{nm}Radii", f"{deepest['R1']},{deepest['R2']}")
+    cmd(f"FourEx{nm}Bound", deepest["R1"] + deepest["R2"] + 2)  # lower bound certified when no match is found
+    cmd(f"FourEx{nm}Open", len(R) - len(ex))
     cmd(f"FourEx{nm}LBAll", f"{st.mean(lb):.1f}")
     if ex:
         cmd(f"FourEx{nm}Mean", f"{st.mean(r['opt'] for r in ex):.1f}")
@@ -71,7 +78,7 @@ for kind, nm in (("ion", "Ion"), ("nisq", "Ibm")):
         cmd(f"FourEx{nm}GenAtOpt", sum(gen[(kind, r["seed"])] == r["opt"] for r in ex))
         if c:
             cmd(f"FourEx{nm}CwOnExact", f"{st.mean(c):.1f}")
-    # gap over all 100: general optimiser against the per-circuit lower bound
+    # gap over all circuits run: general optimiser against the per-circuit lower bound
     cmd(f"FourEx{nm}GenOverLB", f"{st.mean(gen[(kind, r['seed'])] for r in R) / st.mean(lb):.1f}")
     cmd(f"FourEx{nm}Sec", f"{st.median(r['seconds'] for r in R):.0f}")
     hist = {}
